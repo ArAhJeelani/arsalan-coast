@@ -32,7 +32,9 @@ http
           '.html': 'text/html; charset=utf-8',
           '.css': 'text/css',
           '.js': 'text/javascript',
-          '.png': 'image/png'
+          '.png': 'image/png',
+          '.svg': 'image/svg+xml',
+          '.ico': 'image/x-icon'
         }[path.extname(p)] || 'application/octet-stream'
       );
 
