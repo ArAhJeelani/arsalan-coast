@@ -1,9 +1,89 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#e5e1d6"><meta name="description" content="Arsalan's personal corner of the internet. A little curiosity, a different perspective."><title>Arsalan | ارسلان</title><link rel="stylesheet" href="style.css"></head>
-<body><main class="scene" id="home"><div class="painting" aria-hidden="true"></div><div class="wash" aria-hidden="true"></div><canvas id="gulls" aria-hidden="true"></canvas>
-<header><a class="monogram" href="#home" aria-label="Arsalan home">a<span>.</span></a><span class="header-note">A PERSONAL CANVAS</span><button class="menu-link" id="about-open">A little about me <span>↗</span></button></header>
-<section class="intro" aria-label="Introduction"><p class="eyebrow">A DIFFERENT PERSPECTIVE</p><h1><span>Arsalan</span><i aria-hidden="true"></i><span class="arabic" lang="ar" dir="rtl">ارسلان</span></h1><p class="subtitle">Somewhere between curiosity &amp; creation.</p><button class="explore" id="explore">Take a look around <span>↓</span></button></section>
-<footer><span>MY LITTLE CORNER OF THE INTERNET</span><span class="coast-note"><span class="dot"></span> A moment by the coast</span><button id="motion" aria-pressed="false">Pause the sky <span>Ⅱ</span></button></footer>
-<dialog id="about"><button class="close" aria-label="Close about">×</button><p class="eyebrow">BEHIND THE CANVAS</p><h2>Hello, I’m Arsalan.</h2><p>A curious mind. A work in progress.</p><p>This is my personal corner of the internet — a space for the things I make, the ideas I explore, and whatever comes next.</p><div class="signature">Arsalan <span lang="ar" dir="rtl">ارسلان</span></div></dialog>
-<aside class="caption" id="caption" hidden><span>01 / THE CANVAS</span><p>Inspired by painted coastlines,<br>and the art of slowing down.</p><button aria-label="Close canvas note">×</button></aside>
-</main><script src="app.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#e5e1d6">
+    <meta name="description" content="Arsalan's personal corner of th">
+    <title>Arsalan | ارسلان</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="theme.js" defer></script>
+  </head>
+
+  <body>
+    <main class="scene" id="home">
+      <div class="painting" aria-hidden="true"></div>
+      <div class="wash" aria-hidden="true"></div>
+      <canvas id="gulls" aria-hidden="true"></canvas>
+
+      <header class="home-header">
+        <a class="monogram" href="#home" aria-label="Arsalan home">a<span>.</span></a>
+
+        <nav class="home-nav" aria-label="Main navigation">
+          <a class="menu-link" href="About.html">About me</a>
+          <a class="menu-link" href="Projects.html">Projects <span>↗</span></a>
+          <a class="menu-link" href="Experience.html">Experience <span>↗</span></a>
+        </nav>
+      </header>
+
+      <section class="intro" aria-label="Introduction">
+        <h1>
+          <span class="typed-name" aria-label="Arsalan"><span class="type-ink" aria-hidden="true">Arsalan<span class="name-period">.</span></span></span>
+          <i aria-hidden="true"></i>
+          <span class="urdu" lang="ur" dir="rtl">ارسلان</span>
+        </h1>
+        <p class="subtitle">To Strive is to Sacrafice</p>
+        <div class="waterloo-student" aria-label="Waterloo Computer Science">
+          <svg class="student-paint-splash" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <filter id="student-pigment" x="-15%" y="-35%" width="130%" height="170%">
+                <feTurbulence type="fractalNoise" baseFrequency=".045 .24" numOctaves="4" seed="18" result="grain"/>
+                <feDisplacementMap in="SourceGraphic" in2="grain" scale="6" result="rough"/>
+                <feDiffuseLighting in="grain" surfaceScale="1.1" diffuseConstant="1.05" lighting-color="#fff8e8" result="paint-ridges">
+                  <feDistantLight azimuth="225" elevation="48"/>
+                </feDiffuseLighting>
+                <feBlend in="rough" in2="paint-ridges" mode="multiply"/>
+                <feComposite in2="rough" operator="in"/>
+              </filter>
+            </defs>
+            <g filter="url(#student-pigment)" fill="none" stroke-linecap="round">
+              <path d="M38 67Q180 35 355 55" stroke="#ddc583" stroke-width="53" opacity=".48"/>
+              <path d="M50 79Q190 60 342 66" stroke="#eddaad" stroke-width="24" opacity=".5"/>
+              <path d="M73 38L330 35M40 89L305 78" stroke="#c6ae75" stroke-width="3" opacity=".22"/>
+              <path d="M62 57L340 48M93 84L320 71" stroke="#f7ead0" stroke-width="2" opacity=".35"/>
+              <path d="M22 46L28 44M365 77L373 76M49 99L53 98" stroke="#d3bc85" stroke-width="4" opacity=".28"/>
+            </g>
+          </svg>
+          <span>CS @ Waterloo</span>
+          <svg class="waterloo-shield" viewBox="0 0 90 100" role="img" aria-label="Painted University of Waterloo shield">
+            <defs>
+              <filter id="shield-paint" x="-15%" y="-15%" width="130%" height="130%">
+                <feTurbulence type="fractalNoise" baseFrequency=".12 .3" numOctaves="3" seed="9" result="grain"/>
+                <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" result="edges"/>
+                <feColorMatrix in="grain" type="saturate" values="0" result="texture"/>
+                <feBlend in="edges" in2="texture" mode="soft-light"/>
+                <feComposite in2="edges" operator="in"/>
+              </filter>
+            </defs>
+            <g filter="url(#shield-paint)">
+              <svg x="10" y="8" width="70" height="82" viewBox="50 40 70 82" overflow="hidden">
+                <image href="assets/waterloo-logo.png" width="400" height="160"/>
+              </svg>
+            </g>
+          </svg>
+        </div>
+        <a class="explore sail-link" href="Projects.html">Take a sail around <span aria-hidden="true">↗</span></a>
+</section>
+
+      <dialog id="about">
+        <button class="close" aria-label="Close about">×</button>
+        <p class="eyebrow">BEHIND THE CANVAS</p>
+        <h2>Hello, I’m Arsalan.</h2>
+        <p>I love math, I’m curious about machine learning, and I’m usually up for a game of basketball.</p>
+        <div class="signature">Arsalan <span lang="ur" dir="rtl">ارسلان</span></div>
+      </dialog>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

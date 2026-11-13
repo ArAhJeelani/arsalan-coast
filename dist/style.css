@@ -1,2 +1,619 @@
-@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap');
-:root{color:#293731;font-family:'DM Sans',sans-serif;font-synthesis:none}*{box-sizing:border-box}body{margin:0;background:#e5e1d6}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;cursor:pointer}a{color:inherit;text-decoration:none}.scene{height:100svh;min-height:620px;position:relative;overflow:hidden}.painting,.wash,canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.painting{background:url('assets/coast.png') center 62%/cover no-repeat;transform:scale(1.025);animation:arrive 2s ease-out}.wash{background:linear-gradient(180deg,rgba(241,237,222,.18),rgba(241,237,222,.08) 55%,rgba(30,43,37,.2))}header,footer{position:absolute;left:4.5%;right:4.5%;display:flex;align-items:center;justify-content:space-between;z-index:2}header{top:32px}.monogram{font-family:'Cormorant Garamond',serif;font-size:47px;line-height:1}.monogram span{color:#79664d}.header-note{font-size:9px;letter-spacing:2.6px;margin-left:95px}.menu-link,footer button{border:0;background:none;font-size:11px;padding:10px 0}.menu-link span{margin-left:15px}.intro{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);width:94%;text-align:center;z-index:1}.eyebrow{font-size:9px;letter-spacing:3.5px;font-weight:500;margin:0 0 24px}h1{font-family:'Cormorant Garamond',serif;font-weight:400;font-size:clamp(70px,8.7vw,150px);letter-spacing:-5px;margin:0;display:flex;align-items:center;justify-content:center;gap:35px;line-height:1.25}h1 i{display:block;background:#536057;width:1px;height:.7em;opacity:.65}.arabic{font-family:'Amiri',serif;font-size:.89em;letter-spacing:0;transform:translateY(-.045em)}.subtitle{font-family:'Cormorant Garamond',serif;font-size:22px;margin:14px 0 31px}.explore{font-size:10px;border:0;border-bottom:1px solid #738075;background:transparent;padding:11px 0;letter-spacing:.3px}.explore span{margin-left:26px;display:inline-block;transition:transform .3s}.explore:hover span{transform:translateY(4px)}footer{bottom:28px;color:#fff9eb;text-shadow:0 1px 8px #314438;font-size:8px;letter-spacing:1.7px}footer button{color:inherit;font-size:9px;letter-spacing:.4px}footer button span{margin-left:12px}.coast-note{display:flex;gap:9px;align-items:center;letter-spacing:.4px;font-size:10px}.dot{width:5px;height:5px;border-radius:50%;background:#e7e4c9}button:focus-visible,a:focus-visible{outline:2px solid #415e59;outline-offset:6px}dialog{border:1px solid #b2b3a1;background:#ede9de;color:#293731;width:min(540px,90vw);padding:65px 55px;box-shadow:0 25px 100px #152e3240}dialog::backdrop{background:#1b302846;backdrop-filter:blur(6px)}.close{position:absolute;top:18px;right:22px;background:none;border:0;font-size:25px}h2{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:400;margin:0 0 24px}dialog p:not(.eyebrow){line-height:1.8;font-size:14px}.signature{border-top:1px solid #b9bcae;padding-top:25px;margin-top:30px;font-family:'Cormorant Garamond',serif;font-size:25px}.signature span{float:right;font-family:Amiri,serif}.caption{position:absolute;z-index:3;bottom:90px;left:4.5%;padding:22px 55px 20px 25px;background:#efebdfed;border:1px solid #b2b3a1}.caption span{font-size:8px;letter-spacing:2px}.caption p{font-family:'Cormorant Garamond',serif;font-size:21px;line-height:1.4;margin:12px 0 0}.caption button{position:absolute;right:12px;top:8px;border:0;background:none;font-size:22px}@keyframes arrive{from{transform:scale(1.07);opacity:.4}to{transform:scale(1.025);opacity:1}}@media(max-width:650px){.scene{min-height:540px}.painting{background-position:47% center}header{top:22px;left:7%;right:7%}.header-note{display:none}.intro{top:41%}h1{font-size:64px;gap:18px;letter-spacing:-2px}.eyebrow{font-size:8px;letter-spacing:2.6px}.subtitle{font-size:19px}.coast-note{display:none}footer{left:7%;right:7%;bottom:20px;font-size:7px;letter-spacing:1px}.caption{left:7%;bottom:75px}dialog{padding:55px 30px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* ==================================================
+   01. IMPORTS & GLOBAL VARIABLES
+   ================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400&family=Cormorant+Garamond:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  color: #293731;
+  font-family: 'DM Sans', sans-serif;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #e5e1d6;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+
+/* ==================================================
+   02. MAIN SCENE & PAINTED BACKGROUND
+   ================================================== */
+
+.scene {
+  height: 100svh;
+  min-height: 620px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shared positioning for all background layers */
+.painting,
+.wash,
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Background oil painting */
+.painting {
+  background: url('assets/coast.png') center 62% / cover no-repeat;
+  transform: scale(1.025);
+  animation: arrive 2s ease-out;
+}
+
+/* Colour overlay on top of the painting */
+.wash {
+  background: linear-gradient(
+    180deg,
+    rgba(241, 237, 222, .18),
+    rgba(241, 237, 222, .08) 55%,
+    rgba(30, 43, 37, .2)
+  );
+}
+
+
+/* ==================================================
+   03. HEADER & NAVIGATION
+   ================================================== */
+
+/* Shared header/footer layout */
+header,
+footer {
+  position: absolute;
+  left: 4.5%;
+  right: 4.5%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+}
+
+header {
+  top: 32px;
+}
+
+/* AJ monogram */
+.monogram {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 47px;
+  line-height: 1;
+}
+
+.monogram span {
+  color: #79664d;
+}
+
+/* Small header text */
+.header-note {
+  font-size: 9px;
+  letter-spacing: 2.6px;
+  margin: 0;
+}
+
+.home-header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.home-header .brand-controls { justify-self: start; }
+.home-header .header-note { justify-self: center; white-space: nowrap; }
+.home-nav { display: flex; align-items: center; justify-self: end; gap: 28px; }
+.home-nav a { display: inline-flex; align-items: center; white-space: nowrap; line-height: 1; }
+
+/* Menu button */
+.menu-link,
+footer button {
+  border: 0;
+  background: none;
+  font-size: 11px;
+  padding: 10px 0;
+}
+
+.menu-link span {
+  margin-left: 15px;
+}
+
+
+/* ==================================================
+   04. HERO / INTRO SECTION
+   ================================================== */
+
+.intro {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 94%;
+  text-align: center;
+  z-index: 1;
+}
+
+/* Small text above your name */
+.eyebrow {
+  font-size: 9px;
+  letter-spacing: 3.5px;
+  font-weight: 500;
+  margin: 0 0 24px;
+}
+
+/* Main heading */
+h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 400;
+  font-size: clamp(70px, 8.7vw, 150px);
+  letter-spacing: -5px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  line-height: 1.25;
+}
+
+/* Vertical divider inside main heading */
+h1 i {
+  display: block;
+  background: #536057;
+  width: 1px;
+  height: .7em;
+  opacity: .65;
+}
+
+/* Urdu calligraphy in the Nastaliq style */
+.urdu {
+  font-family: 'Noto Nastaliq Urdu', serif;
+  font-size: .72em;
+  font-weight: 400;
+  line-height: 1.8;
+  letter-spacing: 0;
+  transform: translateY(-.08em);
+}
+
+/* Subtitle underneath heading */
+.subtitle {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  margin: 14px 0 31px;
+}
+
+
+/* ==================================================
+   05. EXPLORE BUTTON
+   ================================================== */
+
+.explore {
+  font-size: 10px;
+  border: 0;
+  border-bottom: 1px solid #738075;
+  background: transparent;
+  padding: 11px 0;
+  letter-spacing: .3px;
+}
+
+.explore span {
+  margin-left: 26px;
+  display: inline-block;
+  transition: transform .3s;
+}
+
+/* Move arrow down when hovering */
+.explore:hover span {
+  transform: translateY(4px);
+}
+
+
+/* ==================================================
+   06. FOOTER
+   ================================================== */
+
+footer {
+  bottom: 28px;
+  color: #fff9eb;
+  text-shadow: 0 1px 8px #314438;
+  font-size: 8px;
+  letter-spacing: 1.7px;
+}
+
+footer button {
+  color: inherit;
+  font-size: 9px;
+  letter-spacing: .4px;
+}
+
+footer button span {
+  margin-left: 12px;
+}
+
+/* Coast information */
+.coast-note {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  letter-spacing: .4px;
+  font-size: 10px;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e7e4c9;
+}
+
+
+/* ==================================================
+   07. KEYBOARD ACCESSIBILITY
+   ================================================== */
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #415e59;
+  outline-offset: 6px;
+}
+
+
+/* ==================================================
+   08. DIALOG / POPUP WINDOW
+   ================================================== */
+
+dialog {
+  border: 1px solid #b2b3a1;
+  background: #ede9de;
+  color: #293731;
+  width: min(540px, 90vw);
+  padding: 65px 55px;
+  box-shadow: 0 25px 100px #152e3240;
+}
+
+/* Darkened, blurred background behind dialog */
+dialog::backdrop {
+  background: #1b302846;
+  backdrop-filter: blur(6px);
+}
+
+/* Close button */
+.close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  background: none;
+  border: 0;
+  font-size: 25px;
+}
+
+/* Dialog heading */
+h2 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 44px;
+  font-weight: 400;
+  margin: 0 0 24px;
+}
+
+/* Dialog paragraph, excluding eyebrow text */
+dialog p:not(.eyebrow) {
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+/* Signature at bottom of dialog */
+.signature {
+  border-top: 1px solid #b9bcae;
+  padding-top: 25px;
+  margin-top: 30px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 25px;
+}
+
+.signature span {
+  float: right;
+  font-family: 'Noto Nastaliq Urdu', serif;
+  line-height: 1.8;
+}
+
+
+/* ==================================================
+   09. CAPTION / INFORMATION CARD
+   ================================================== */
+
+.caption {
+  position: absolute;
+  z-index: 3;
+  bottom: 90px;
+  left: 4.5%;
+  padding: 22px 55px 20px 25px;
+  background: #efebdfed;
+  border: 1px solid #b2b3a1;
+}
+
+.caption span {
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.caption p {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 21px;
+  line-height: 1.4;
+  margin: 12px 0 0;
+}
+
+.caption button {
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  border: 0;
+  background: none;
+  font-size: 22px;
+}
+
+
+/* ==================================================
+   10. ANIMATIONS
+   ================================================== */
+
+/* Painting slowly zooms out and fades in */
+@keyframes arrive {
+  from {
+    transform: scale(1.07);
+    opacity: .4;
+  }
+
+  to {
+    transform: scale(1.025);
+    opacity: 1;
+  }
+}
+
+
+/* ==================================================
+   11. MOBILE RESPONSIVENESS
+   ================================================== */
+
+@media (max-width: 650px) {
+
+  .scene {
+    min-height: 540px;
+  }
+
+  .painting {
+    background-position: 47% center;
+  }
+
+  header {
+    top: 22px;
+    left: 7%;
+    right: 7%;
+  }
+
+  .header-note {
+    display: none;
+  }
+
+  .home-header { grid-template-columns: auto 1fr; gap: 16px; }
+  .home-nav { gap: 18px; }
+  .home-nav .menu-link span { margin-left: 6px; }
+
+  .intro {
+    top: 41%;
+  }
+
+  h1 {
+    font-size: 64px;
+    gap: 18px;
+    letter-spacing: -2px;
+  }
+
+  .eyebrow {
+    font-size: 8px;
+    letter-spacing: 2.6px;
+  }
+
+  .subtitle {
+    font-size: 19px;
+  }
+
+  .coast-note {
+    display: none;
+  }
+
+  footer {
+    left: 7%;
+    right: 7%;
+    bottom: 20px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .caption {
+    left: 7%;
+    bottom: 75px;
+  }
+
+  dialog {
+    padding: 55px 30px;
+  }
+}
+
+
+/* ==================================================
+   12. REDUCED MOTION ACCESSIBILITY
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Nightfall: preserve the painted texture under a deep blue sky. */
+.painting { transition: filter 1.8s ease; }
+.wash { transition: background 1.8s ease; }
+.night { color-scheme: dark; color: #ece9d9; }
+.night body { background-color: #101e32; color: #ece9d9; }
+.night .painting { filter: brightness(.33) saturate(.65) hue-rotate(12deg); }
+.night .wash {
+  background: linear-gradient(180deg, #071328e8 0%, #102541b8 40%, #18344c38 74%, #0717286b);
+}
+.night .intro { text-shadow: 0 2px 30px #071328; }
+.night .monogram span { color: #c9c4a7; }
+.night h1 i { background: #d9dfd4; }
+.night .explore { border-color: #c6caba; }
+.brand-controls {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-shrink: 0;
+}
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+}
+.theme-toggle:hover { background: #52675c14; }
+.theme-toggle svg { display: block; width: 20px; height: 20px; flex-shrink: 0; }
+.night .theme-toggle { color: #eee8cc; }
+.night .theme-toggle:hover { background: #c3d5e314; }
+.projects-page { position: relative; isolation: isolate; }
+.projects-content { position: relative; z-index: 1; }
+.star-field { position: absolute; top: 0; left: 0; width: 100%; height: 100svh; overflow: hidden; pointer-events: none; z-index: 0; opacity: 0; transition: opacity 1.8s ease; }
+.night .star-field { opacity: 1; }
+body:has(.scene) .star-field { z-index: 0; }
+.star-field span {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #f5efda;
+  box-shadow: 0 0 7px 1px #d2e7fa66;
+  animation: starlight var(--duration) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes starlight { from { opacity: .22; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  .star-field span { animation: none; opacity: .65; }
+  .painting, .wash, .star-field { transition: none; }
+}
+
+/* Waterloo CS, with the official shield cropped from the university logo. */
+.waterloo-student {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+.waterloo-student > span {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 29px;
+  letter-spacing: -.4px;
+}
+.waterloo-student em { font-style: normal; font-size: 17px; margin-left: 3px; letter-spacing: 1px; }
+.waterloo-shield { display: block; width: 55px; height: 61px; overflow: visible; }
+@media (max-width: 650px) {
+  .waterloo-student { margin-top: 18px; gap: 8px; }
+  .waterloo-student > span { font-size: 25px; }
+  .waterloo-shield { width: 48px; height: 54px; }
+}
+
+/* A textured splash sits behind the student line and shield. */
+.waterloo-student {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin: 18px auto 20px;
+  padding: 5px 23px;
+}
+.student-paint-splash {
+  position: absolute;
+  inset: -12px -25px;
+  width: calc(100% + 50px);
+  height: calc(100% + 24px);
+  z-index: -1;
+  pointer-events: none;
+  transition: filter 1.8s ease, opacity 1.8s ease;
+}
+.sail-link { display: inline-block; }
+.waterloo-student { color: #293731; text-shadow: none; transition: color 1.8s ease; }
+.night .waterloo-student { color: #dce5ef; }
+.night .student-paint-splash {
+  filter: grayscale(1) sepia(1) saturate(2) hue-rotate(170deg) brightness(.3) blur(.3px);
+  opacity: .85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-paint-splash, .waterloo-student { transition: none; }
+}
+
+/* A compact personal note, kept light against the painted sky. */
+.about-note { max-width: 355px; margin: 25px auto 0; padding-top: 17px; position: relative; }
+.about-note::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 24px);
+  width: 48px;
+  height: 1px;
+  background: currentColor;
+  opacity: .25;
+}
+.about-note h2 { font-family: 'DM Sans', sans-serif; font-size: 9px; font-weight: 500; letter-spacing: 1.2px; margin: 0 0 10px; }
+.about-note p { font-size: 12px; line-height: 1.8; margin: 0; text-wrap: pretty; }
+@media (max-width: 650px) {
+  .scene { min-height: 660px; }
+  .intro { top: 47%; }
+  .about-note { max-width: 290px; margin-top: 22px; }
+  .home-nav { gap: 14px; }
+}
+@media (min-width: 651px) and (max-height: 700px) {
+  .scene { min-height: 700px; }
+  .intro { top: 49%; }
+}
+@media (max-width: 650px) {
+  .home-nav { flex-wrap: wrap; justify-content: flex-end; gap: 10px 14px; }
+  .home-nav .menu-link { font-size: 10px; }
+  .home-nav .menu-link span { display: none; }
+}
+
+/* The name writes once; the full line keeps its width throughout. */
+.typed-name { position: relative; display: inline-block; }
+.type-ink { display: inline-block; animation: write-name 1.2s steps(8, end) .2s both; }
+.name-period { color: #98724f; }
+@keyframes write-name { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.night .name-period { color: #d5b99a; }
+@media (prefers-reduced-motion: reduce) { .type-ink { animation: none; clip-path: none; } }
+@media (max-width: 650px) {
+  .intro h1 { font-size: clamp(44px, 9vw, 64px); }
+}
