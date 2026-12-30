@@ -28,7 +28,7 @@ export function Landscape({ stop }: { stop: StopName }) {
     };
     import('../coast/renderer.ts').then(async ({ Coast, loadPaint }) => {
       const small = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
-      const paint = await loadPaint(small);
+      const paint = await loadPaint();
       if (gone || !canvas.current) { paint.forEach((p) => p.close()); return; }
       engine = new Coast(canvas.current, {
         small,
@@ -40,6 +40,7 @@ export function Landscape({ stop }: { stop: StopName }) {
       if (gone) return;
       harbour.set({ coast: engine });
       root.dataset.scene = 'ready';
+      if (!small) engine.sharpen().catch(() => { /* the first set of textures stays */ });
     }).catch(fall);
 
     const el = canvas.current!;

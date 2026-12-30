@@ -21,12 +21,10 @@ export interface Stop {
   dusk: number;
 }
 
-/** The voyage. Each view of the site has its own mooring. */
+/** The voyage. Each view of the site has its own mooring, all close enough to the painter's spot for the brushwork to stay sharp. */
 export const stops = {
   hero: { eye: [0, 1, 0], zoom: 1, look: null, dusk: 0 },
-  projects: { eye: [2.2, 1.12, -6.5], zoom: 1.6, look: { at: place(1152, 37, 738), wide: [0.58, 0.8], tall: [0.6, 0.86] }, dusk: 0.15 },
-  outside: { eye: [5.5, 1.5, -10], zoom: 1.5, look: { at: place(1480, 16, 700), wide: [0.88, 0.74], tall: [0.62, 0.8] }, dusk: 0.8 },
+  projects: { eye: [0.3, 1.04, -0.3], zoom: 1.16, look: { at: place(925, 20, 742), wide: [0.5, 0.78], tall: [0.36, 0.86] }, dusk: 0.12 },
+  outside: { eye: [0.12, 1.06, 0.1], zoom: 1.05, look: { at: place(868, 20, 742), wide: [0.5, 0.77], tall: [0.5, 0.82] }, dusk: 1 },
 } satisfies Record<string, Stop>;
 export type StopName = keyof typeof stops;
-/** Stops far enough from the painter's spot to need water of their own. */
-export const afloat = ['projects', 'outside'] as const satisfies StopName[];

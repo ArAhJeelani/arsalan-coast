@@ -1,5 +1,5 @@
 import { birdFragment, birdVertex, boatFragment, boatVertex, landFragment, landVertex, seaFragment, seaVertex, skyFragment, skyVertex } from './shaders.ts';
-import { afloat, boats, CX, FOCAL, H, HORIZON, type Stop, type StopName, stops, W } from './scenes.ts';
+import { boats, CX, FOCAL, H, HORIZON, type Stop, type StopName, stops, W } from './scenes.ts';
 
 export interface Overrides { depth: number; sea: number; relief: number; show: number }
 export interface Stats { fps: number; frameMs: number; triangles: number; drawCalls: number; scale: number; running: boolean }
@@ -8,19 +8,17 @@ interface Mesh { vao: WebGLVertexArrayObject; count: number }
 interface Program { program: WebGLProgram; at: (name: string) => WebGLUniformLocation | null }
 
 export const defaults: Overrides = { depth: 1, sea: 1, relief: 1, show: 0 };
-const images = ['base.webp', 'land.webp', 'boats.webp', 'depth.png', 'water.webp'];
+const images = ['base.webp', 'land.webp', 'boats.webp', 'depth.png'];
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const breathe = () => new Promise<void>((done) => { setTimeout(done); });
 
-/** Large screens get the boats at twice the detail. */
-export async function loadPaint(small: boolean) {
-  return Promise.all(images.map(async (n) => {
-    const url = `/assets/coast/${n === 'boats.webp' && !small ? 'boats-large.webp' : n}`, r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  }));
+async function read(name: string) {
+  const url = `/assets/coast/${name}`, r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 }
+export const loadPaint = () => Promise.all(images.map(read));
 
 export class Coast {
   readonly stats: Stats;
@@ -37,7 +35,6 @@ export class Coast {
   private mooring: StopName = 'hero';
   private underway = 0;
   private view: View | null = null;
-  private share = afloat.map(() => 0);
   private pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
   private rings = new Float32Array(32);
   private ring = 0;
@@ -106,7 +103,6 @@ export class Coast {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
       if (sharp && i !== 3) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-      if (i === 4) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       image.close();
       await breathe();
     }
@@ -127,6 +123,22 @@ export class Coast {
     this.loaded = true;
     this.observer.observe(this.canvas);
     this.resize();
+  }
+
+  /** Once the scene is up, large screens swap in the same painting at twice the resolution. */
+  async sharpen() {
+    const gl = this.gl;
+    for (const [i, name] of ['base-large.webp', 'land-large.webp', 'boats-large.webp'].entries()) {
+      const image = await read(name);
+      if (this.gone || gl.isContextLost()) { image.close(); return; }
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      image.close();
+      this.start();
+      await breathe();
+    }
   }
 
   private compile(vertex: string, fragment: string): Program {
@@ -284,7 +296,6 @@ export class Coast {
     const toward = (from: number, to: number, rate: number) => { moving = Math.max(moving, Math.abs(to - from)); return mix(from, to, rate); };
     for (let i = 0; i < 3; i++) v.eye[i] = toward(v.eye[i]!, goal.eye[i]!, k);
     for (const key of ['yaw', 'pitch', 'zoom', 'dusk'] as const) v[key] = toward(v[key], goal[key], k);
-    afloat.forEach((n, i) => { this.share[i] = toward(this.share[i]!, this.mooring === n ? 1 : 0, k); });
     const p = this.pointer;
     if (this.calm) p.x = p.y = 0;
     else { p.x = toward(p.x, p.tx, ease(3)); p.y = toward(p.y, p.ty, ease(3)); }
@@ -340,26 +351,16 @@ export class Coast {
     bind('sky');
     gl.bindVertexArray(this.meshes.sky.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const sea = bind('sea'), spots = afloat.map((n) => this.aim(stops[n])), open = Math.min(1, this.share.reduce((a, b) => a + b, 0));
-    gl.uniform1f(sea('uHeading'), yaw);
-    gl.uniform1i(sea('uWater'), 4);
-    gl.uniform4fv(sea('uSpot'), spots.flatMap((s) => [...s.eye, s.zoom]));
-    gl.uniform2fv(sea('uOpen'), spots.flatMap((s, i) => [s.yaw, this.share[i]!]));
+    gl.uniform1f(bind('sea')('uHeading'), yaw);
     mesh('sea');
     gl.enable(gl.BLEND);
-    const fleet = (mirror: number) => {
-      const u = bind('boats');
-      gl.uniform1fv(u('uRock'), this.rock.map((r) => r.angle));
-      gl.uniform1f(u('uMirror'), mirror);
-      gl.bindVertexArray(this.meshes.boats.vao);
-      gl.drawElementsInstanced(gl.TRIANGLES, this.meshes.boats.count, gl.UNSIGNED_INT, 0, boats.length);
-    };
-    if (open > 0.01) fleet(open);
     if (reveal >= 1) this.drawBirds(bind('birds'));
     gl.enable(gl.DEPTH_TEST);
-    gl.uniform1f(bind('land')('uAway'), open);
+    bind('land');
     mesh('land');
-    fleet(0);
+    gl.uniform1fv(bind('boats')('uRock'), this.rock.map((r) => r.angle));
+    gl.bindVertexArray(this.meshes.boats.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, this.meshes.boats.count, gl.UNSIGNED_INT, 0, boats.length);
     gl.bindVertexArray(null);
   }
 

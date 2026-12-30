@@ -12,7 +12,7 @@ export const projects: Project[] = [
   {
     id: 'speedbump', name: 'SpeedBump',
     text: 'A backtesting engine that replays market history a day at a time to show what a trading strategy would have earned after fees.',
-    stack: ['Python', 'FastAPI'], repo: `${github}/Speedbump`,
+    stack: ['Python', 'FastAPI'],
   },
   {
     id: 'dua', name: 'One Dua Away',
