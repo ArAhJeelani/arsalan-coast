@@ -34,7 +34,11 @@ http
           '.js': 'text/javascript',
           '.png': 'image/png',
           '.svg': 'image/svg+xml',
-          '.ico': 'image/x-icon'
+          '.ico': 'image/x-icon',
+          '.webp': 'image/webp',
+          '.jpg': 'image/jpeg',
+          '.woff2': 'font/woff2',
+          '.pdf': 'application/pdf'
         }[path.extname(p)] || 'application/octet-stream'
       );
 

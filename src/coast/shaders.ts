@@ -1,0 +1,192 @@
+import { boats, CX, FOCAL, H, HORIZON, W } from './scenes.ts';
+
+const f = (n: number) => n.toFixed(3);
+const common = /* glsl */ `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+const vec2 SIZE = vec2(${f(W)}, ${f(H)}); const float F = ${f(FOCAL)}, CX = ${f(CX)}, HY = ${f(HORIZON)};
+uniform vec2 uRes, uCentre; uniform vec3 uEye; uniform mat3 uTurn; uniform float uScale, uZoom, uTime, uSea, uDepth;
+uniform vec4 uRings[8];
+float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334673u, 3812015801u); uint n = (q.x ^ q.y) * 1597334673u; n ^= n >> 15; return float(n * 2246822519u >> 8) / 16777216.; }
+float vnoise(vec2 p) { vec2 i = floor(p), k = fract(p); k = k * k * (3. - 2. * k); return mix(mix(hash(i), hash(i + vec2(1, 0)), k.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), k.x), k.y); }
+float fold(float x, float lo, float hi) { float r = hi - lo; return lo + r - abs(mod(x - lo, 2. * r) - r); }
+vec4 clip(vec3 world) {
+  vec3 v = uTurn * (world - uEye);
+  vec2 s = 2. * uScale / uRes; float w = -v.z;
+  return vec4((F * uZoom * v.x + (CX - uCentre.x) * w) * s.x, (F * uZoom * v.y - (HY - uCentre.y) * w) * s.y, w * 1.0004 - .3, w);
+}
+// Height of the sea (x) and its slope (yz). Every boat rides this same function.
+vec3 sea(vec2 p) {
+  vec3 o = vec3(0.);
+  const vec4 waves[5] = vec4[5](vec4(.35, .94, 1.5, .034), vec4(-.6, .8, 2.5, .02), vec4(.86, .5, 4.1, .012), vec4(-.2, .98, 6.9, .007), vec4(.7, -.71, 11., .0035));
+  for (int i = 0; i < 5; i++) {
+    vec4 w = waves[i]; float a = dot(p, w.xy) * w.z + uTime * sqrt(w.z) * .9 + float(i) * 1.7;
+    o += w.w * vec3(sin(a), w.xy * w.z * cos(a));
+  }
+  o *= uSea;
+  for (int i = 0; i < 8; i++) {
+    vec4 r = uRings[i]; float age = uTime - r.z; if (r.w <= 0. || age < 0. || age > 5.) continue;
+    vec2 q = p - r.xy; float d = length(q) + .001, front = d - age * .8, k = r.w * exp(-age * .9) * exp(-front * front * 7.) / (1. + d);
+    o += k * vec3(sin(front * 13.), q / d * 13. * cos(front * 13.));
+  }
+  return o;
+}
+`;
+
+const paint = /* glsl */ `
+uniform sampler2D uBase, uLand, uBoats, uMap; uniform float uNight, uDusk, uReveal, uRelief, uShow; uniform vec2 uRake;
+out vec4 color;
+float lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+// The paint is thick, so it has its own small hills. Light raking across them follows the cursor.
+float ridge(sampler2D t, vec2 uv) {
+  vec2 e = 1.4 / SIZE;
+  return dot(uRake, vec2(lum(texture(t, uv + vec2(e.x, 0.)).rgb) - lum(texture(t, uv - vec2(e.x, 0.)).rgb), lum(texture(t, uv + vec2(0., e.y)).rgb) - lum(texture(t, uv - vec2(0., e.y)).rgb))) * uRelief;
+}
+vec3 light(vec3 c, float glow, float warmth) {
+  float y = 1. - gl_FragCoord.y / uRes.y;
+  vec3 dusk = c * mix(vec3(.98, .87, .82), vec3(1.0, .88, .76), y) + vec3(.035, .012, .0);
+  c = mix(c, dusk, uDusk * (1. - uNight));
+  float l = lum(c);
+  vec3 n = mix(vec3(l), c, .55) * vec3(.27, .35, .47);
+  vec3 veil = mix(vec3(.027, .075, .157), vec3(.063, .145, .255), smoothstep(0., .4, y)); 
+  float k = mix(mix(.8, .5, smoothstep(0., .42, y)), .16, smoothstep(.4, .76, y));
+  n = mix(n, veil, k * warmth);
+  float flicker = .9 + .1 * sin(uTime * 2.3 + gl_FragCoord.x * .02);
+  n += vec3(1., .62, .27) * glow * flicker * (.55 + .8 * l);
+  return mix(c, n, uNight);
+}
+// The opening: linen, then a pencil drawing, then paint, spreading from the moored boat.
+vec3 open(vec3 c, float edge) {
+  if (uReveal >= 1.) return c;
+  vec2 p = gl_FragCoord.xy / uRes; float aspect = uRes.x / uRes.y;
+  float stroke = vnoise(vec2(p.x * aspect * 5. + p.y * 4., p.y * 34.)) * .3 + vnoise(p * vec2(aspect, 1.) * 9.) * .22;
+  float front = uReveal * 2.9 - length((p - vec2(.36, .2)) * vec2(aspect, 1.)) - stroke;
+  vec3 linen = mix(vec3(.898, .882, .839), vec3(.063, .118, .196), uNight) * (.97 + .05 * hash(gl_FragCoord.xy * .5));
+  vec3 pencil = mix(linen, mix(vec3(.2, .24, .22), vec3(.72, .74, .72), uNight), clamp(edge * 5., 0., .75) * smoothstep(0., .15, front));
+  return mix(pencil, c, smoothstep(.62, .74, front));
+}
+float edges(sampler2D t, vec2 uv) { vec2 e = 2. / SIZE; float a = lum(texture(t, uv, 1.).rgb); return abs(a - lum(texture(t, uv + vec2(e.x, 0.), 1.).rgb)) + abs(a - lum(texture(t, uv + vec2(0., e.y), 1.).rgb)); }
+// Under the hood: the geometry with the paint taken off.
+vec3 bare(vec3 c, float d, vec2 cell) {
+  if (uShow < .001) return c;
+  vec2 w = fwidth(cell); vec2 g = abs(fract(cell - .5) - .5) / w; float line = 1. - smoothstep(.3, 1.2, min(g.x, g.y));
+  float k = clamp(sqrt(d / 200.), 0., 1.);
+  vec3 shade = mix(vec3(.07, .13, .2), vec3(.93, .72, .5), k);
+  return mix(c, mix(shade, vec3(1., .97, .9), line * .55), uShow);
+}
+`;
+
+export const skyVertex = /* glsl */ `#version 300 es
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 1., 1.); }`;
+
+export const skyFragment = /* glsl */ `${common}${paint}
+void main() {
+  vec2 s = gl_FragCoord.xy; s.y = uRes.y - s.y;
+  vec2 q = ((s - .5 * uRes) / uScale + uCentre - vec2(CX, HY)) / (F * uZoom);
+  vec3 r = vec3(q.x, -q.y, -1.) * uTurn;
+  vec2 px = vec2(CX, HY) + F * vec2(r.x, -r.y) / max(-r.z, .05);
+  // High cloud drifts, the hills on the horizon do not.
+  float high = smoothstep(560., 260., px.y);
+  vec2 at = px + vec2(sin(uTime * .05 + px.y * .006) * 5. + uTime * .0, 0.) * high;
+  vec2 uv = vec2(fold(at.x, 1., SIZE.x - 1.), fold(at.y, 1., SIZE.y)) / SIZE;
+  vec3 c = texture(uBase, uv).rgb; c *= 1. + ridge(uBase, uv);
+  c = light(c, 0., 1.);
+  vec2 cell = floor(px / 9.), in9 = fract(px / 9.) - .5; float h = hash(cell);
+  vec2 o = vec2(hash(cell + 71.), hash(cell + 133.)) * .7 - .35;
+  float star = step(.988, h) * exp(-dot(in9 - o, in9 - o) * mix(130., 40., step(.9975, h))) * smoothstep(640., 430., px.y);
+  c += vec3(.95, .93, .85) * star * uNight * (.55 + .45 * sin(uTime * (.6 + hash(cell + 9.)) + h * 900.));
+  c = bare(c, 2., px / 60.);
+  color = vec4(open(c, edges(uBase, uv)), 1.);
+}`;
+
+export const seaVertex = /* glsl */ `${common}
+layout(location = 0) in vec2 aGrid; uniform float uHeading;
+out vec2 vAt; out vec2 vCell;
+void main() {
+  // A fan of vertices in front of the eye, packed closer together where they are nearer.
+  float r = .25 * exp(aGrid.y * 7.6), a = uHeading + (aGrid.x - .5) * 2.3;
+  vAt = uEye.xz + r * vec2(sin(a), -cos(a));
+  vCell = vec2(vAt.x, vAt.y) * 2.;
+  gl_Position = clip(vec3(vAt.x, sea(vAt).x * smoothstep(90., 25., r) * uDepth, vAt.y));
+}`;
+
+export const seaFragment = /* glsl */ `${common}${paint}
+in vec2 vAt; in vec2 vCell;
+void main() {
+  float away = length(vAt - uEye.xz), calm = smoothstep(120., 12., away);
+  vec3 w = sea(vAt);
+  float d = F / max(-vAt.y, 3.5);
+  // Where this patch of water is in the painting, seen from the painter's eye.
+  vec2 px = vec2(CX + vAt.x * d, HY + d) + w.yz * vec2(26., 14.) * calm * min(1., d / 60.);
+  vec2 uv = vec2(fold(px.x, 1., SIZE.x - 1.), fold(px.y, HY + 5., SIZE.y - 1.)) / SIZE;
+  vec3 c = texture(uBase, uv).rgb;
+  // Sailing in closer than the painter stood, finer strokes from the foreground fill in.
+  float closer = smoothstep(1.3, 3., F * uZoom / max(away, .3) / d);
+  if (closer > 0.) {
+    float row = vAt.y * 20. + w.z * 12.; float band = floor(row / 212.);
+    vec2 t = vec2(fold(vAt.x * 150. + w.y * 24. + band * 517., 700., SIZE.x - 2.), fold(row, SIZE.y - 108., SIZE.y - 2.)) / SIZE;
+    vec3 near = textureGrad(uBase, t, dFdx(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE, dFdy(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE).rgb;
+    c = mix(c, mix(texture(uBase, uv, 3.).rgb, vec3(.42, .5, .55), .35) * near / vec3(.40, .47, .50), closer * .85);
+  }
+  c *= 1. + ridge(uBase, uv);
+  c *= 1. + clamp(dot(w.yz, vec2(.35, 1.)) * 1.9, -.28, .4) * calm;
+  float crest = smoothstep(.075, .16, w.z + w.y * .4) * calm;
+  c += mix(vec3(.2, .19, .16), vec3(.3, .17, .07), uDusk) * crest * (.4 + lum(c)) * (1. - uNight * .75);
+  vec2 lamp = uv + w.yz * vec2(.03, .02);
+  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * (1. - closer * .5), 1.);
+  c = bare(c, d, vCell);
+  color = vec4(open(c, edges(uBase, uv)), 1.);
+}`;
+
+const lift = /* glsl */ `
+vec3 raise(vec2 px, float d) { d = mix(30., d, uDepth); return vec3((px.x - CX) / d, 1. - (px.y - HY) / d, -F / d); }
+float read(float v) { return v * v * 260.; }
+`;
+
+export const landVertex = /* glsl */ `${common}${lift}
+layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; out vec2 vPx; out float vD;
+void main() {
+  // The banks continue past the frame as a mirror image, so turning the head never finds an edge.
+  vPx = vec2(mix(-.3, 1.4, aGrid.x) * SIZE.x, mix(SIZE.y, 235., aGrid.y));
+  vD = max(read(textureLod(uMap, vec2(fold(vPx.x, 2., SIZE.x - 2.), vPx.y) / SIZE, 0.).r), 2.);
+  gl_Position = clip(raise(vPx, vD));
+}`;
+export const landFragment = /* glsl */ `${common}${paint}
+in vec2 vPx; in float vD;
+void main() {
+  vec2 uv = vec2(fold(vPx.x, 1., SIZE.x - 1.), vPx.y) / SIZE;
+  vec4 t = texture(uLand, uv);
+  // Between a near wall and a far one there is nothing to see: drop triangles stretched across the gap.
+  vec2 e = fwidth(vPx) * uScale * uZoom; float a = t.a * smoothstep(.1, .2, max(e.x, e.y)) * smoothstep(.05, .14, min(e.x, e.y));
+  if (a < .03) discard;
+  vec3 c = t.rgb * (1. + ridge(uLand, uv));
+  c = light(c, texture(uMap, uv).b, .55);
+  c = bare(c, vD, vPx / 14.);
+  color = vec4(open(c, edges(uLand, uv)), a);
+}`;
+
+// One instance per boat. Each is a rigid cut-out with a slightly rounded hull.
+export const boatVertex = /* glsl */ `${common}${lift}
+layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; uniform float uRock[5]; out vec2 vPx; out float vD; flat out float vOwn;
+const vec4 fleet[5] = vec4[5](${boats.map((b) => `vec4(${f(b.px)}, ${f(b.d)}, ${f(b.half)}, ${f(b.top)})`).join(', ')});
+void main() {
+  int own = gl_InstanceID; vec4 b = fleet[own]; vOwn = b.y;
+  vPx = vec2(b.x + (aGrid.x * 2. - 1.) * b.z, mix(HY + b.y + 14., b.w, aGrid.y));
+  float hull = smoothstep(HY + b.y * .42, HY + b.y * .62, vPx.y);
+  vD = b.y + clamp(read(textureLod(uMap, vPx / SIZE, 2.).g) - b.y, -.05 * b.y, .05 * b.y) * hull;
+  vec3 p = raise(vPx, vD), foot = raise(vec2(b.x + (own == 0 ? 28. : 0.), HY + b.y), b.y);
+  vec3 s = sea(foot.xz); float loose = own == 0 ? smoothstep(384., 446., vPx.x) : 1.; // the mooring rope stays tied
+  float roll = (s.y * .55 + sin(uTime * .8 + float(own) * 2.) * .012 * uSea + uRock[own]) * loose;
+  vec3 q = p - foot; q.xy = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * q.xy;
+  p = foot + q; p.y += s.x * .8 * loose;
+  gl_Position = clip(p);
+}`;
+export const boatFragment = landFragment
+  .replaceAll('uLand', 'uBoats').replace('uBase, uBoats, uBoats', 'uBase, uBoats')
+  .replace('in float vD;', 'in float vD; flat in float vOwn;')
+  .replace('if (a < .03)', 'float mine = texture(uMap, uv).g; mine = mine * mine * 260.;\n  if (a < .03 || abs(mine - vOwn) > vOwn * .3)');
+
+export const birdVertex = /* glsl */ `${common}
+layout(location = 0) in vec3 aPos;
+void main() { gl_Position = clip(aPos); }`;
+export const birdFragment = /* glsl */ `#version 300 es
+precision mediump float; uniform vec4 uInk; out vec4 color; void main() { color = uInk; }`;

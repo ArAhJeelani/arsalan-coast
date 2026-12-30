@@ -1,0 +1,165 @@
+var e=1270,t=(e,t,n=742+t)=>[(e-836)/t,1-(n-742)/t,-1270/t],n=[{px:532,d:138,half:156,top:606},{px:708,d:77,half:60,top:768},{px:1152,d:37,half:54,top:676},{px:1510,d:18,half:30,top:690},{px:981,d:14,half:22,top:714}],r={hero:{eye:[0,1,0],zoom:1,look:null,dusk:0},sail:{eye:[.3,1.06,-.8],zoom:1.04,look:{at:t(850,24,700),wide:[.52,.76],tall:[.5,.72]},dusk:0},networklens:{eye:[.12,.98,-1.5],zoom:1.4,look:{at:t(575,144,790),wide:[.26,.6],tall:[.5,.26]},dusk:0},speedbump:{eye:[2.2,1.12,-6.5],zoom:1.75,look:{at:t(1152,37,738),wide:[.76,.56],tall:[.5,.26]},dusk:.2},dua:{eye:[5.5,1.5,-10],zoom:1.7,look:{at:t(1480,16,640),wide:[.25,.48],tall:[.5,.22]},dusk:.5},home:{eye:[.32,1.2,.35],zoom:1,look:{at:t(800,30,700),wide:[.5,.74],tall:[.5,.7]},dusk:1}},i=e=>e.toFixed(3),a=`#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+const vec2 SIZE = vec2(${i(1672)}, ${i(941)}); const float F = ${i(e)}, CX = ${i(836)}, HY = ${i(742)};
+uniform vec2 uRes, uCentre; uniform vec3 uEye; uniform mat3 uTurn; uniform float uScale, uZoom, uTime, uSea, uDepth;
+uniform vec4 uRings[8];
+float hash(vec2 p) { uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334673u, 3812015801u); uint n = (q.x ^ q.y) * 1597334673u; n ^= n >> 15; return float(n * 2246822519u >> 8) / 16777216.; }
+float vnoise(vec2 p) { vec2 i = floor(p), k = fract(p); k = k * k * (3. - 2. * k); return mix(mix(hash(i), hash(i + vec2(1, 0)), k.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), k.x), k.y); }
+float fold(float x, float lo, float hi) { float r = hi - lo; return lo + r - abs(mod(x - lo, 2. * r) - r); }
+vec4 clip(vec3 world) {
+  vec3 v = uTurn * (world - uEye);
+  vec2 s = 2. * uScale / uRes; float w = -v.z;
+  return vec4((F * uZoom * v.x + (CX - uCentre.x) * w) * s.x, (F * uZoom * v.y - (HY - uCentre.y) * w) * s.y, w * 1.0004 - .3, w);
+}
+// Height of the sea (x) and its slope (yz). Every boat rides this same function.
+vec3 sea(vec2 p) {
+  vec3 o = vec3(0.);
+  const vec4 waves[5] = vec4[5](vec4(.35, .94, 1.5, .034), vec4(-.6, .8, 2.5, .02), vec4(.86, .5, 4.1, .012), vec4(-.2, .98, 6.9, .007), vec4(.7, -.71, 11., .0035));
+  for (int i = 0; i < 5; i++) {
+    vec4 w = waves[i]; float a = dot(p, w.xy) * w.z + uTime * sqrt(w.z) * .9 + float(i) * 1.7;
+    o += w.w * vec3(sin(a), w.xy * w.z * cos(a));
+  }
+  o *= uSea;
+  for (int i = 0; i < 8; i++) {
+    vec4 r = uRings[i]; float age = uTime - r.z; if (r.w <= 0. || age < 0. || age > 5.) continue;
+    vec2 q = p - r.xy; float d = length(q) + .001, front = d - age * .8, k = r.w * exp(-age * .9) * exp(-front * front * 7.) / (1. + d);
+    o += k * vec3(sin(front * 13.), q / d * 13. * cos(front * 13.));
+  }
+  return o;
+}
+`,o=`
+uniform sampler2D uBase, uLand, uBoats, uMap; uniform float uNight, uDusk, uReveal, uRelief, uShow; uniform vec2 uRake;
+out vec4 color;
+float lum(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
+// The paint is thick, so it has its own small hills. Light raking across them follows the cursor.
+float ridge(sampler2D t, vec2 uv) {
+  vec2 e = 1.4 / SIZE;
+  return dot(uRake, vec2(lum(texture(t, uv + vec2(e.x, 0.)).rgb) - lum(texture(t, uv - vec2(e.x, 0.)).rgb), lum(texture(t, uv + vec2(0., e.y)).rgb) - lum(texture(t, uv - vec2(0., e.y)).rgb))) * uRelief;
+}
+vec3 light(vec3 c, float glow, float warmth) {
+  float y = 1. - gl_FragCoord.y / uRes.y;
+  vec3 dusk = c * mix(vec3(.98, .87, .82), vec3(1.0, .88, .76), y) + vec3(.035, .012, .0);
+  c = mix(c, dusk, uDusk * (1. - uNight));
+  float l = lum(c);
+  vec3 n = mix(vec3(l), c, .55) * vec3(.27, .35, .47);
+  vec3 veil = mix(vec3(.027, .075, .157), vec3(.063, .145, .255), smoothstep(0., .4, y)); 
+  float k = mix(mix(.8, .5, smoothstep(0., .42, y)), .16, smoothstep(.4, .76, y));
+  n = mix(n, veil, k * warmth);
+  float flicker = .9 + .1 * sin(uTime * 2.3 + gl_FragCoord.x * .02);
+  n += vec3(1., .62, .27) * glow * flicker * (.55 + .8 * l);
+  return mix(c, n, uNight);
+}
+// The opening: linen, then a pencil drawing, then paint, spreading from the moored boat.
+vec3 open(vec3 c, float edge) {
+  if (uReveal >= 1.) return c;
+  vec2 p = gl_FragCoord.xy / uRes; float aspect = uRes.x / uRes.y;
+  float stroke = vnoise(vec2(p.x * aspect * 5. + p.y * 4., p.y * 34.)) * .3 + vnoise(p * vec2(aspect, 1.) * 9.) * .22;
+  float front = uReveal * 2.9 - length((p - vec2(.36, .2)) * vec2(aspect, 1.)) - stroke;
+  vec3 linen = mix(vec3(.898, .882, .839), vec3(.063, .118, .196), uNight) * (.97 + .05 * hash(gl_FragCoord.xy * .5));
+  vec3 pencil = mix(linen, mix(vec3(.2, .24, .22), vec3(.72, .74, .72), uNight), clamp(edge * 5., 0., .75) * smoothstep(0., .15, front));
+  return mix(pencil, c, smoothstep(.62, .74, front));
+}
+float edges(sampler2D t, vec2 uv) { vec2 e = 2. / SIZE; float a = lum(texture(t, uv, 1.).rgb); return abs(a - lum(texture(t, uv + vec2(e.x, 0.), 1.).rgb)) + abs(a - lum(texture(t, uv + vec2(0., e.y), 1.).rgb)); }
+// Under the hood: the geometry with the paint taken off.
+vec3 bare(vec3 c, float d, vec2 cell) {
+  if (uShow < .001) return c;
+  vec2 w = fwidth(cell); vec2 g = abs(fract(cell - .5) - .5) / w; float line = 1. - smoothstep(.3, 1.2, min(g.x, g.y));
+  float k = clamp(sqrt(d / 200.), 0., 1.);
+  vec3 shade = mix(vec3(.07, .13, .2), vec3(.93, .72, .5), k);
+  return mix(c, mix(shade, vec3(1., .97, .9), line * .55), uShow);
+}
+`,s=`#version 300 es
+void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2. - 1., 1., 1.); }`,c=`${a}${o}
+void main() {
+  vec2 s = gl_FragCoord.xy; s.y = uRes.y - s.y;
+  vec2 q = ((s - .5 * uRes) / uScale + uCentre - vec2(CX, HY)) / (F * uZoom);
+  vec3 r = vec3(q.x, -q.y, -1.) * uTurn;
+  vec2 px = vec2(CX, HY) + F * vec2(r.x, -r.y) / max(-r.z, .05);
+  // High cloud drifts, the hills on the horizon do not.
+  float high = smoothstep(560., 260., px.y);
+  vec2 at = px + vec2(sin(uTime * .05 + px.y * .006) * 5. + uTime * .0, 0.) * high;
+  vec2 uv = vec2(fold(at.x, 1., SIZE.x - 1.), fold(at.y, 1., SIZE.y)) / SIZE;
+  vec3 c = texture(uBase, uv).rgb; c *= 1. + ridge(uBase, uv);
+  c = light(c, 0., 1.);
+  vec2 cell = floor(px / 9.), in9 = fract(px / 9.) - .5; float h = hash(cell);
+  vec2 o = vec2(hash(cell + 71.), hash(cell + 133.)) * .7 - .35;
+  float star = step(.988, h) * exp(-dot(in9 - o, in9 - o) * mix(130., 40., step(.9975, h))) * smoothstep(640., 430., px.y);
+  c += vec3(.95, .93, .85) * star * uNight * (.55 + .45 * sin(uTime * (.6 + hash(cell + 9.)) + h * 900.));
+  c = bare(c, 2., px / 60.);
+  color = vec4(open(c, edges(uBase, uv)), 1.);
+}`,l=`${a}
+layout(location = 0) in vec2 aGrid; uniform float uHeading;
+out vec2 vAt; out vec2 vCell;
+void main() {
+  // A fan of vertices in front of the eye, packed closer together where they are nearer.
+  float r = .25 * exp(aGrid.y * 7.6), a = uHeading + (aGrid.x - .5) * 2.3;
+  vAt = uEye.xz + r * vec2(sin(a), -cos(a));
+  vCell = vec2(vAt.x, vAt.y) * 2.;
+  gl_Position = clip(vec3(vAt.x, sea(vAt).x * smoothstep(90., 25., r) * uDepth, vAt.y));
+}`,u=`${a}${o}
+in vec2 vAt; in vec2 vCell;
+void main() {
+  float away = length(vAt - uEye.xz), calm = smoothstep(120., 12., away);
+  vec3 w = sea(vAt);
+  float d = F / max(-vAt.y, 3.5);
+  // Where this patch of water is in the painting, seen from the painter's eye.
+  vec2 px = vec2(CX + vAt.x * d, HY + d) + w.yz * vec2(26., 14.) * calm * min(1., d / 60.);
+  vec2 uv = vec2(fold(px.x, 1., SIZE.x - 1.), fold(px.y, HY + 5., SIZE.y - 1.)) / SIZE;
+  vec3 c = texture(uBase, uv).rgb;
+  // Sailing in closer than the painter stood, finer strokes from the foreground fill in.
+  float closer = smoothstep(1.3, 3., F * uZoom / max(away, .3) / d);
+  if (closer > 0.) {
+    float row = vAt.y * 20. + w.z * 12.; float band = floor(row / 212.);
+    vec2 t = vec2(fold(vAt.x * 150. + w.y * 24. + band * 517., 700., SIZE.x - 2.), fold(row, SIZE.y - 108., SIZE.y - 2.)) / SIZE;
+    vec3 near = textureGrad(uBase, t, dFdx(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE, dFdy(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE).rgb;
+    c = mix(c, mix(texture(uBase, uv, 3.).rgb, vec3(.42, .5, .55), .35) * near / vec3(.40, .47, .50), closer * .85);
+  }
+  c *= 1. + ridge(uBase, uv);
+  c *= 1. + clamp(dot(w.yz, vec2(.35, 1.)) * 1.9, -.28, .4) * calm;
+  float crest = smoothstep(.075, .16, w.z + w.y * .4) * calm;
+  c += mix(vec3(.2, .19, .16), vec3(.3, .17, .07), uDusk) * crest * (.4 + lum(c)) * (1. - uNight * .75);
+  vec2 lamp = uv + w.yz * vec2(.03, .02);
+  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * (1. - closer * .5), 1.);
+  c = bare(c, d, vCell);
+  color = vec4(open(c, edges(uBase, uv)), 1.);
+}`,d=`
+vec3 raise(vec2 px, float d) { d = mix(30., d, uDepth); return vec3((px.x - CX) / d, 1. - (px.y - HY) / d, -F / d); }
+float read(float v) { return v * v * 260.; }
+`,f=`${a}${d}
+layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; out vec2 vPx; out float vD;
+void main() {
+  // The banks continue past the frame as a mirror image, so turning the head never finds an edge.
+  vPx = vec2(mix(-.3, 1.4, aGrid.x) * SIZE.x, mix(SIZE.y, 235., aGrid.y));
+  vD = max(read(textureLod(uMap, vec2(fold(vPx.x, 2., SIZE.x - 2.), vPx.y) / SIZE, 0.).r), 2.);
+  gl_Position = clip(raise(vPx, vD));
+}`,p=`${a}${o}
+in vec2 vPx; in float vD;
+void main() {
+  vec2 uv = vec2(fold(vPx.x, 1., SIZE.x - 1.), vPx.y) / SIZE;
+  vec4 t = texture(uLand, uv);
+  // Between a near wall and a far one there is nothing to see: drop triangles stretched across the gap.
+  vec2 e = fwidth(vPx) * uScale * uZoom; float a = t.a * smoothstep(.1, .2, max(e.x, e.y)) * smoothstep(.05, .14, min(e.x, e.y));
+  if (a < .03) discard;
+  vec3 c = t.rgb * (1. + ridge(uLand, uv));
+  c = light(c, texture(uMap, uv).b, .55);
+  c = bare(c, vD, vPx / 14.);
+  color = vec4(open(c, edges(uLand, uv)), a);
+}`,m=`${a}${d}
+layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; uniform float uRock[5]; out vec2 vPx; out float vD; flat out float vOwn;
+const vec4 fleet[5] = vec4[5](${n.map(e=>`vec4(${i(e.px)}, ${i(e.d)}, ${i(e.half)}, ${i(e.top)})`).join(`, `)});
+void main() {
+  int own = gl_InstanceID; vec4 b = fleet[own]; vOwn = b.y;
+  vPx = vec2(b.x + (aGrid.x * 2. - 1.) * b.z, mix(HY + b.y + 14., b.w, aGrid.y));
+  float hull = smoothstep(HY + b.y * .42, HY + b.y * .62, vPx.y);
+  vD = b.y + clamp(read(textureLod(uMap, vPx / SIZE, 2.).g) - b.y, -.05 * b.y, .05 * b.y) * hull;
+  vec3 p = raise(vPx, vD), foot = raise(vec2(b.x + (own == 0 ? 28. : 0.), HY + b.y), b.y);
+  vec3 s = sea(foot.xz); float loose = own == 0 ? smoothstep(384., 446., vPx.x) : 1.; // the mooring rope stays tied
+  float roll = (s.y * .55 + sin(uTime * .8 + float(own) * 2.) * .012 * uSea + uRock[own]) * loose;
+  vec3 q = p - foot; q.xy = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * q.xy;
+  p = foot + q; p.y += s.x * .8 * loose;
+  gl_Position = clip(p);
+}`,h=p.replaceAll(`uLand`,`uBoats`).replace(`uBase, uBoats, uBoats`,`uBase, uBoats`).replace(`in float vD;`,`in float vD; flat in float vOwn;`).replace(`if (a < .03)`,`float mine = texture(uMap, uv).g; mine = mine * mine * 260.;
+  if (a < .03 || abs(mine - vOwn) > vOwn * .3)`),g=`${a}
+layout(location = 0) in vec3 aPos;
+void main() { gl_Position = clip(aPos); }`,_=`#version 300 es
+precision mediump float; uniform vec4 uInk; out vec4 color; void main() { color = uInk; }`,v={depth:1,sea:1,relief:1,show:0},y=[`base`,`land`,`boats`,`depth`],b=e=>`/assets/coast/${e}.${e===`depth`?`png`:`webp`}`,x=(e,t,n)=>e+(t-e)*n,S=()=>new Promise(e=>{setTimeout(e)});async function C(){return Promise.all(y.map(async e=>{let t=await fetch(b(e));if(!t.ok)throw Error(`${b(e)}: ${t.status}`);return createImageBitmap(await t.blob(),{premultiplyAlpha:`none`,colorSpaceConversion:`none`})}))}var w=class{stats;overrides={...v};canvas;gl;programs;meshes;buffers=[];textures=[];birdBuffer;birds=new Float32Array(1296);voyage={from:`hero`,to:`hero`,t:0};view=null;pointer={x:0,y:0,tx:0,ty:0,inside:!1};rings=new Float32Array(32);ring=0;wake=[0,0];rock=n.map(()=>({angle:0,speed:0}));night;nightTo;calm;raf=0;last=0;clock=20;hidden=!1;opened;scale;frames=[];touched=0;detail;loaded=!1;gone=!1;observer;constructor(e,t){let n=e.getContext(`webgl2`,{antialias:!t.small,alpha:!1,powerPreference:`high-performance`});if(!n)throw Error(`WebGL2 unavailable`);this.gl=n,this.canvas=e,this.calm=t.calm,this.night=this.nightTo=+!!t.night,this.scale=Math.min(devicePixelRatio,t.small?1.5:1.75),this.opened=t.intro?performance.now():null,this.detail=t.small?.6:1,this.programs={sky:this.compile(s,c),sea:this.compile(l,u),land:this.compile(f,p),boats:this.compile(m,h),birds:this.compile(g,_)},this.birdBuffer=n.createBuffer();let r=n.createVertexArray();n.bindVertexArray(r),n.bindBuffer(n.ARRAY_BUFFER,this.birdBuffer),n.bufferData(n.ARRAY_BUFFER,this.birds,n.DYNAMIC_DRAW),n.enableVertexAttribArray(0),n.vertexAttribPointer(0,3,n.FLOAT,!1,0,0);let i=n.createVertexArray();this.meshes={sky:{vao:i,count:3},sea:{vao:i,count:0},land:{vao:i,count:0},boats:{vao:i,count:0},birds:{vao:r,count:this.birds.length/3}},n.bindVertexArray(null),n.depthFunc(n.LEQUAL),n.blendFunc(n.SRC_ALPHA,n.ONE_MINUS_SRC_ALPHA),this.stats={fps:0,frameMs:0,triangles:0,drawCalls:5,scale:this.scale,running:!1},this.observer=new ResizeObserver(()=>this.resize())}async load(e){let t=this.gl,r=this.detail,i=t.getExtension(`KHR_parallel_shader_compile`);for(let[n,r]of e.entries()){let e=t.createTexture();this.textures.push(e),t.activeTexture(t.TEXTURE0+n),t.bindTexture(t.TEXTURE_2D,e),t.pixelStorei(t.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),t.texImage2D(t.TEXTURE_2D,0,t.RGBA8,t.RGBA,t.UNSIGNED_BYTE,r),t.generateMipmap(t.TEXTURE_2D),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_MIN_FILTER,t.LINEAR_MIPMAP_LINEAR),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_S,t.CLAMP_TO_EDGE),t.texParameteri(t.TEXTURE_2D,t.TEXTURE_WRAP_T,t.CLAMP_TO_EDGE);let i=t.getExtension(`EXT_texture_filter_anisotropic`);i&&n<3&&t.texParameterf(t.TEXTURE_2D,i.TEXTURE_MAX_ANISOTROPY_EXT,4),r.close(),await S()}this.meshes.sea=this.grid(Math.round(240*r),Math.round(260*r)),await S(),this.meshes.land=this.grid(Math.round(420*r),Math.round(180*r)),this.meshes.boats=this.grid(48,48),t.bindVertexArray(null);let{sea:a,land:o,boats:s}=this.meshes;this.stats.triangles=(a.count+o.count+s.count*n.length)/3;for(let{program:e}of Object.values(this.programs)){for(;i&&!t.isContextLost()&&!t.getProgramParameter(e,i.COMPLETION_STATUS_KHR);)await S();if(!t.getProgramParameter(e,t.LINK_STATUS))throw Error(`Shader failed: ${t.getAttachedShaders(e)?.map(e=>t.getShaderInfoLog(e)).join(` `)??``}`);await S()}this.gone||(this.opened!==null&&(this.opened=performance.now()),this.loaded=!0,this.observer.observe(this.canvas),this.resize())}compile(e,t){let n=this.gl,r=n.createProgram();for(let[i,a]of[[n.VERTEX_SHADER,e],[n.FRAGMENT_SHADER,t]]){let e=n.createShader(i);n.shaderSource(e,a),n.compileShader(e),n.attachShader(r,e),n.deleteShader(e)}n.linkProgram(r);let i=new Map;return{program:r,at:e=>(i.has(e)||i.set(e,n.getUniformLocation(r,e)),i.get(e))}}grid(e,t){let n=this.gl,r=new Float32Array(e*t*2),i=new Uint32Array((e-1)*(t-1)*6);for(let n=0,i=0;n<t;n++)for(let a=0;a<e;a++)r[i++]=a/(e-1),r[i++]=n/(t-1);for(let n=0,r=0;n<t-1;n++)for(let t=0;t<e-1;t++,r+=6){let a=n*e+t,o=a+e;i.set([a,o,a+1,a+1,o,o+1],r)}let a=n.createVertexArray(),o=n.createBuffer(),s=n.createBuffer();return this.buffers.push(o,s),n.bindVertexArray(a),n.bindBuffer(n.ARRAY_BUFFER,o),n.bufferData(n.ARRAY_BUFFER,r,n.STATIC_DRAW),n.enableVertexAttribArray(0),n.vertexAttribPointer(0,2,n.FLOAT,!1,0,0),n.bindBuffer(n.ELEMENT_ARRAY_BUFFER,s),n.bufferData(n.ELEMENT_ARRAY_BUFFER,i,n.STATIC_DRAW),{vao:a,count:i.length}}setVoyage(e,t,n){this.voyage={from:e,to:t,t:(e=>e*e*(3-2*e))(Math.min(1,Math.max(0,n)))},this.start()}setNight(e){this.nightTo=+!!e,this.start()}setCalm(e){this.calm=e,e&&(this.opened=null),this.start()}setHidden(e){this.hidden=e,e?this.stop():this.start()}skipIntro(){this.opened!==null&&(this.opened=Math.min(this.opened,performance.now()-1700)),this.start()}setPointer(e,t,n){if(this.pointer.inside=n,n){let{w:n,h:r}=this.frameOf();this.pointer.tx=e/n*2-1,this.pointer.ty=t/r*2-1;let i=this.onWater(e,t);i&&!this.calm&&Math.hypot(i[0]-this.wake[0],i[1]-this.wake[1])>.35&&(this.wake=i,this.ripple(i,.016))}this.start()}tap(t,r){if(this.calm)return;let{place:i}=this.lens();n.forEach((n,a)=>{let o=i([(n.px-836)/n.d,.3,-e/n.d]);o&&Math.abs(o[0]-t)<o[2]*n.half*1.1&&r-o[1]<o[2]*60&&o[1]-r<o[2]*230&&this.push(a)});let a=this.onWater(t,r);a&&this.ripple(a,.075),this.start()}rockBoats(){n.forEach((e,t)=>this.push(t)),this.start()}push(t){let r=n[t];this.rock[t].speed+=.34,this.ripple([(r.px-836)/r.d,-e/r.d+.3],.07)}ripple(e,t){this.rings.set([e[0],e[1],this.clock,t],this.ring*4),this.ring=(this.ring+1)%8}start(){this.touched=performance.now(),!this.raf&&!this.hidden&&this.loaded&&(this.last=0,this.raf=requestAnimationFrame(this.frame))}stop(){cancelAnimationFrame(this.raf),this.raf=0,this.stats.running=!1,this.frames=[]}resize(){let{clientWidth:e,clientHeight:t}=this.canvas,n=Math.max(1,Math.round(e*this.scale)),r=Math.max(1,Math.round(t*this.scale));(this.canvas.width!==n||this.canvas.height!==r)&&(this.canvas.width=n,this.canvas.height=r),this.stats.scale=this.scale,this.start()}measure(e,t){if(this.frames.push(e),this.frames.length<45)return;let n=this.frames.sort((e,t)=>e-t)[22];this.stats.fps=Math.round(1e3/n),this.stats.frameMs=t,this.frames=[],n>22&&this.scale>.7&&(this.scale=Math.max(.7,this.scale*.82),this.resize())}frameOf(){let{clientWidth:e,clientHeight:t}=this.canvas,n=e<t*.8,r=Math.max(e/1672,t/941)*1.04;return{w:e,h:t,s:r,tall:n,cx:(e/2-(e-1672*r)*(n?.41:.5))/r,cy:(t/2-(t-941*r)*(n?.5:.66))/r}}aim(t){let{w:n,h:r,s:i,tall:a,cx:o,cy:s}=this.frameOf();if(!t.look)return{eye:t.eye,yaw:0,pitch:0,zoom:t.zoom,dusk:t.dusk};let{at:c,wide:l,tall:u}=t.look,[d,f]=a?u:l,p=e*t.zoom,m=c[0]-t.eye[0],h=c[1]-t.eye[1],g=t.eye[2]-c[2];return{eye:t.eye,zoom:t.zoom,dusk:t.dusk,yaw:Math.atan2(m,g)-Math.atan(((d-.5)*n/i-(836-o))/p),pitch:Math.atan2(h,Math.hypot(m,g))+Math.atan(((f-.5)*r/i-(742-s))/p)}}turn(e){let t=this.pointer,n=e.yaw+t.x*.012,r=e.pitch-t.y*.006,i=Math.cos(n),a=Math.sin(n),o=Math.cos(r),s=Math.sin(r);return{yaw:n,rows:[[i,0,a],[-a*s,o,i*s],[-a*o,-s,i*o]]}}eye(e){let t=this.pointer;return[e.eye[0]+t.x*.42,Math.max(.45,e.eye[1]-t.y*.16),e.eye[2]]}lens(){let t=this.view??this.aim(r.hero),n=this.frameOf(),i=this.eye(t),{rows:a}=this.turn(t),o=e*t.zoom;return{place:e=>{let t=e.map((e,t)=>e-i[t]),[r,s,c]=a.map(e=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2]);return c>-.3?null:[(o*r/-c+836-n.cx)*n.s+n.w/2,(o*s/c+742-n.cy)*n.s+n.h/2,o/-c*n.s/T(e)]},ray:(e,t)=>{let r=[((e-n.w/2)/n.s+n.cx-836)/o,-((t-n.h/2)/n.s+n.cy-742)/o,-1];return{e:i,d:[0,1,2].map(e=>a[0][e]*r[0]+a[1][e]*r[1]+a[2][e]*r[2])}}}}onWater(e,t){let{e:n,d:r}=this.lens().ray(e,t);if(r[1]>-.012)return null;let i=-n[1]/r[1];return[n[0]+r[0]*i,n[2]+r[2]*i]}frame=e=>{this.raf=0;let t=performance.now(),n=this.last?e-this.last:16.7;this.last=e;let i=Math.min(n,50)/1e3;this.calm||(this.clock+=i);let a=e=>this.calm?1:1-Math.exp(-i*e),o=this.aim(r[this.voyage.from]),s=this.aim(r[this.voyage.to]),c=this.voyage.t,l={eye:[0,1,2].map(e=>x(o.eye[e],s.eye[e],c)),yaw:x(o.yaw,s.yaw,c),pitch:x(o.pitch,s.pitch,c),zoom:x(o.zoom,s.zoom,c),dusk:x(o.dusk,s.dusk,c)},u=this.view??=structuredClone(l),d=a(4.2),f=0,p=(e,t,n)=>(f=Math.max(f,Math.abs(t-e)),x(e,t,n));for(let e=0;e<3;e++)u.eye[e]=p(u.eye[e],l.eye[e],d);for(let e of[`yaw`,`pitch`,`zoom`,`dusk`])u[e]=p(u[e],l[e],d);let m=this.pointer;this.calm?m.x=m.y=0:(m.x=p(m.x,m.tx,a(3)),m.y=p(m.y,m.ty,a(3))),this.night=p(this.night,this.nightTo,a(2.2)),Math.abs(this.night-this.nightTo)<.004&&(this.night=this.nightTo);for(let e of this.rock)e.speed+=(-e.angle*9-e.speed*.75)*i,e.angle+=e.speed*i;let h=1;if(this.opened!==null){let e=(performance.now()-this.opened)/1900;h=Math.min(1,e*(.55+.45*e)),e>=1&&(this.opened=null)}this.draw(u,h),this.measure(n,performance.now()-t),this.stats.running=!0,!this.calm||f>.001||performance.now()-this.touched<300?this.raf=requestAnimationFrame(this.frame):(this.stats.running=!1,this.frames=[])};draw(e,t){let r=this.gl,{width:i,height:a}=this.canvas,o=this.frameOf(),{yaw:s,rows:c}=this.turn(e),l=this.eye(e),u=this.overrides;t<1&&(l[2]+=.7*(1-t)**2);let d=[0,1,2].flatMap(e=>c.map(t=>t[e]));r.viewport(0,0,i,a),r.clear(r.DEPTH_BUFFER_BIT);let f=n=>{let{program:s,at:c}=this.programs[n];return r.useProgram(s),r.uniform2f(c(`uRes`),i,a),r.uniform2f(c(`uCentre`),o.cx,o.cy),r.uniform1f(c(`uScale`),o.s*i/o.w),r.uniform1f(c(`uZoom`),e.zoom),r.uniform3fv(c(`uEye`),l),r.uniformMatrix3fv(c(`uTurn`),!1,d),r.uniform1f(c(`uTime`),this.clock),r.uniform1f(c(`uSea`),u.sea),r.uniform1f(c(`uDepth`),u.depth),r.uniform4fv(c(`uRings`),this.rings),[`uBase`,`uLand`,`uBoats`,`uMap`].forEach((e,t)=>{let n=c(e);n&&r.uniform1i(n,t)}),r.uniform1f(c(`uNight`),this.night),r.uniform1f(c(`uDusk`),e.dusk),r.uniform1f(c(`uReveal`),t),r.uniform1f(c(`uRelief`),u.relief),r.uniform1f(c(`uShow`),u.show),r.uniform2f(c(`uRake`),this.pointer.x*.8,this.pointer.y*.8),c},p=e=>{let t=this.meshes[e];r.bindVertexArray(t.vao),r.drawElements(r.TRIANGLES,t.count,r.UNSIGNED_INT,0)};r.disable(r.DEPTH_TEST),r.disable(r.BLEND),f(`sky`),r.bindVertexArray(this.meshes.sky.vao),r.drawArrays(r.TRIANGLES,0,3),r.uniform1f(f(`sea`)(`uHeading`),s),p(`sea`),r.enable(r.BLEND),t>=1&&this.drawBirds(f(`birds`)),r.enable(r.DEPTH_TEST),f(`land`),p(`land`),r.uniform1fv(f(`boats`)(`uRock`),this.rock.map(e=>e.angle)),r.bindVertexArray(this.meshes.boats.vao),r.drawElementsInstanced(r.TRIANGLES,this.meshes.boats.count,r.UNSIGNED_INT,0,n.length),r.bindVertexArray(null)}drawBirds(e){let t=this.gl,n=this.clock,r=0;for(let e=0;e<9;e++){let t=-26-e%4*6,i=(e*9.7+n*(.55+e%3*.16))%56-28,a=8.6+e%4*2.1+Math.sin(n*.42+e*2.3)*.3,o=Math.sin(n*2.7+e*2.3),s=.24+e%3*.09,c=.018,l=e=>{let t=Math.abs(e);return[e*s,s*(t*(1-t)*(1.1+o*.9)*1.5+t*t*(.28+o*.3))]};for(let e=0;e<8;e++){let[n,o]=l(e/4-1),[s,u]=l((e+1)/4-1),d=i+n,f=i+s,p=a+o,m=a+u;this.birds.set([d,p-c,t,f,m-c,t,f,m+c,t,d,p-c,t,f,m+c,t,d,p+c,t],r),r+=18}}let i=1-this.night;t.uniform4f(e(`uInk`),.21+this.night*.4,.25+this.night*.38,.22+this.night*.36,.3+i*.38),t.bindVertexArray(this.meshes.birds.vao),t.bindBuffer(t.ARRAY_BUFFER,this.birdBuffer),t.bufferSubData(t.ARRAY_BUFFER,0,this.birds),t.drawArrays(t.TRIANGLES,0,this.meshes.birds.count)}dispose(){this.gone=this.hidden=!0,this.stop(),this.observer.disconnect();let e=this.gl;for(let{program:t}of Object.values(this.programs))e.deleteProgram(t);for(let t of[...this.buffers,this.birdBuffer])e.deleteBuffer(t);for(let{vao:t}of Object.values(this.meshes))e.deleteVertexArray(t);for(let t of this.textures)e.deleteTexture(t)}},T=t=>e/-t[2];export{w as Coast,C as loadPaint};
