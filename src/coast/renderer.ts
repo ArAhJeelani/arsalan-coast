@@ -173,19 +173,23 @@ export class Coast {
     }
     this.start();
   }
+  /** The nearest boat under this point of the screen, or -1. */
+  boatAt(x: number, y: number) {
+    const { place: at } = this.lens();
+    return boats.findIndex((b) => {
+      const p = at([(b.px - CX) / b.d, 0, -FOCAL / b.d]);
+      return p !== null && Math.abs(p[0] - x) < p[2] * b.half && y - p[1] < p[2] * 12 && p[1] - y < p[2] * (HORIZON + b.d - b.top);
+    });
+  }
   /** Touch the water and it ripples. Touch a boat and it rocks. */
   tap(x: number, y: number) {
     if (this.calm) return;
-    const { place: at } = this.lens();
-    boats.forEach((b, i) => {
-      const p = at([(b.px - CX) / b.d, 0.3, -FOCAL / b.d]);
-      if (p && Math.abs(p[0] - x) < p[2] * b.half * 1.1 && y - p[1] < p[2] * 60 && p[1] - y < p[2] * 230) this.push(i);
-    });
+    const boat = this.boatAt(x, y);
+    if (boat >= 0) this.push(boat);
     const p = this.onWater(x, y);
     if (p) this.ripple(p, 0.075);
     this.start();
   }
-  rockBoats() { boats.forEach((_, i) => this.push(i)); this.start(); }
   private push(i: number) {
     const b = boats[i]!;
     this.rock[i]!.speed += 0.34;

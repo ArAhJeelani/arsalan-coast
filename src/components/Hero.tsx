@@ -1,8 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { person } from '../content.ts';
+import { name } from '../content.ts';
 import { calm } from '../lib/prefs.ts';
-import { Clock } from './Clock.tsx';
-import { CopyEmail } from './CopyEmail.tsx';
 
 /** Letters take on more ink as the cursor passes, using the typeface's weight axis. */
 function useElasticType() {
@@ -72,25 +70,18 @@ const Waterloo = () => (
 export function Hero() {
   const title = useElasticType();
   return (
-    <section className="hero" id="home" data-stop="hero" data-component="Hero" aria-label="Introduction">
+    <section className="hero" id="home" data-stop="hero" aria-label="Introduction">
       <div className="hero-name">
-        <h1 ref={title} aria-label={person.name}>
+        <h1 ref={title} aria-label={name}>
           <span className="latin" aria-hidden="true"><Word text="Arsalan" from={0} /><Word text="Jeelani." from={5} /></span>
           <i aria-hidden="true" />
           <span className="urdu" lang="ur" dir="rtl" aria-hidden="true">ارسلان</span>
         </h1>
         <p className="motto rise">To Strive is to Sacrifice</p>
         <div className="rise"><Waterloo /></div>
-        <div className="hero-links rise">
-          <a className="button primary" href={person.resume} target="_blank" rel="noreferrer">Resume</a>
-          <a className="text-link" href={person.github} target="_blank" rel="noreferrer">GitHub</a>
-          <a className="text-link" href={person.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
-          <CopyEmail />
-        </div>
       </div>
       <div className="hero-foot rise">
-        <p><Clock /></p>
-        <a className="scroll-cue" href="#work"><span>Take a sail around</span><svg viewBox="0 0 16 40" aria-hidden="true"><path d="M8 0v38M2 32l6 6 6-6" /></svg></a>
+        <a className="scroll-cue" href="#projects"><span>Take a sail around</span><svg viewBox="0 0 16 40" aria-hidden="true"><path d="M8 0v38M2 32l6 6 6-6" /></svg></a>
       </div>
       <button className="skip-intro">Skip intro</button>
     </section>

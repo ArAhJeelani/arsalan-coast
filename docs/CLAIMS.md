@@ -1,7 +1,6 @@
 # Claims and their evidence
 
-Checked 30 December 2026 against the local project folders. The site only shows a project metric whose
-`status` is `'verified'` in `src/content.ts`. To publish one of the others, add the evidence, then change its status.
+Checked 30 December 2026 against the local project folders. The site no longer shows these numbers; this is a reference for the resume.
 
 | Claim | Status | Evidence |
 | --- | --- | --- |

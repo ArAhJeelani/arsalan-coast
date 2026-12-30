@@ -15,8 +15,7 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, and `npm run browser-ch
 
 ## Edit it
 
-- Words, links and project numbers: `src/content.ts`. A number appears only when its `status` is `verified`; the evidence is in `docs/CLAIMS.md`.
-- Resume: replace `public/Arsalan-Jeelani-Resume.pdf`. The published copy has the phone number removed.
+- Words: `src/content.ts`.
 - Camera stops for each section: `src/coast/scenes.ts`.
 
 ## How the painting became 3D

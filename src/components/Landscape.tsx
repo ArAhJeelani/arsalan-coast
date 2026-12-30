@@ -75,8 +75,12 @@ export function Landscape() {
       coast.setVoyage(blocks[i]!.dataset.stop as StopName, blocks[i + 1]!.dataset.stop as StopName, (t - 0.12) / 0.76);
     };
     const onScroll = () => { raf ||= requestAnimationFrame(read); };
-    const open = (e: Event) => e.target instanceof Element && !e.target.closest('a, button, input, .panel, dialog, .hood, .nav, .switcher, .solid');
-    const onMove = (e: PointerEvent) => coast.setPointer(e.clientX, e.clientY, e.pointerType === 'mouse' && open(e));
+    const open = (e: Event) => e.target instanceof Element && !e.target.closest('a, button, .card, .nav');
+    const onMove = (e: PointerEvent) => {
+      const free = e.pointerType === 'mouse' && open(e);
+      coast.setPointer(e.clientX, e.clientY, free);
+      document.documentElement.classList.toggle('on-boat', free && coast.boatAt(e.clientX, e.clientY) >= 0);
+    };
     const onDown = (e: PointerEvent) => { if (open(e)) coast.tap(e.clientX, e.clientY); };
     read();
     addEventListener('scroll', onScroll, { passive: true });
@@ -95,7 +99,7 @@ export function Landscape() {
   }, [coast]);
 
   return (
-    <div className="landscape" aria-hidden="true" data-component="Harbour">
+    <div className="landscape" aria-hidden="true">
       {failed && <div className="landscape-still" />}
       <canvas ref={canvas} hidden={failed} />
     </div>
