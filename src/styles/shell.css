@@ -8,7 +8,9 @@
 
 /* One quiet column, set straight into the sky. The wash behind it keeps the words clear of the brushwork. */
 .page { position: relative; width: min(100%, 940px); margin: 0 auto; padding: 0 28px 48px; }
-.page::before { content: ""; position: absolute; inset: 0 max(-70px, 480px - 50vw) -30px; z-index: -1; pointer-events: none; background: var(--sky); opacity: .62; filter: blur(46px); }
+.page::before { content: ""; position: absolute; inset: -120px max(-190px, 480px - 50vw) -110px; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, var(--wash) 35%, transparent); opacity: .72; transition: opacity .6s; }
+.page { --wash: var(--sky); }
+[data-theme='day'] .page[data-at='outside'] { --wash: #efd9c6; }
 .nav { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; }
 .nav nav { display: flex; gap: 26px; }
 .nav nav a { padding: 10px 0; color: var(--muted); font-size: 1.1rem; font-weight: 500; text-decoration: none; }
@@ -42,6 +44,14 @@ h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .42em; }
 .projects p { font-size: 1.1rem; font-weight: 450; line-height: 1.5; }
 .projects .stack { margin-top: 2px; color: var(--muted); font-size: .95rem; }
 
+.projects h3 a { text-underline-offset: .25em; text-decoration-thickness: 1px; }
+.contributions { width: fit-content; max-width: 100%; margin-top: 22px; }
+.contributions a { display: flex; justify-content: flex-end; overflow: hidden; }
+.contributions svg { flex: none; max-width: none; }
+.contributions p { margin-top: 6px; text-align: right; font-size: 1rem; color: var(--muted); }
+.l0 { fill: #22302a1c; } .l1 { fill: #a3c292; } .l2 { fill: #74a267; } .l3 { fill: #437c47; } .l4 { fill: #1f5530; }
+[data-theme='night'] .l0 { fill: #ece9d91c; } [data-theme='night'] .l1 { fill: #2f5f45; } [data-theme='night'] .l2 { fill: #45895a; } [data-theme='night'] .l3 { fill: #6cb878; } [data-theme='night'] .l4 { fill: #a5e3a0; }
+
 /* Opening: linen, pencil, then paint on the canvas, while each letter rises through its own mask. */
 [data-intro='playing'] .letter { animation: rise .95s calc(.62s + var(--i) * .055s) var(--ease) both; }
 @keyframes rise { from { transform: translateY(112%); } }
@@ -53,7 +63,7 @@ h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .42em; }
 
 @media (max-width: 700px) {
   .page { padding: 0 20px 40px; }
-  .page::before { inset: 0 0 -20px; }
+  .page::before { inset: 0 0 -20px; background: linear-gradient(var(--wash) 80%, transparent); opacity: .5; }
   .nav { padding: 12px 0; }
   h1, .page h2 { margin: 8px 0 14px; font-size: min(3.5rem, 14vw); }
   .prose { font-size: 1.12rem; line-height: 1.7; }

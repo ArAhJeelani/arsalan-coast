@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { projects } from '../content.ts';
+import { Contributions } from './Contributions.tsx';
 import { Name } from './Name.tsx';
 
 /** A word with a pastel brushstroke behind it. */
@@ -14,6 +15,7 @@ export const About = () => (
       <p>I’m a software developer at <Painted tone="blue"><Mark name="reality-labs" />Waterloo Reality Labs</Painted>, working on real-time hand tracking for VR.</p>
       <p className="motto">To Strive is to Sacrifice</p>
     </div>
+    <Contributions />
   </>
 );
 
@@ -23,7 +25,7 @@ export const Projects = () => (
     <ul className="projects">
       {projects.map((p) => (
         <li key={p.id}>
-          <h3>{p.name}</h3>
+          <h3>{p.repo ? <a href={p.repo}>{p.name}</a> : p.name}</h3>
           <p>{p.text}</p>
           <p className="stack">{p.stack.join(', ')}</p>
         </li>
@@ -36,7 +38,7 @@ export const Outside = () => (
   <>
     <h2>Outside of code<i>.</i></h2>
     <div className="prose">
-      <p>When I’m not at a keyboard, I’m <Painted tone="clay"><Mark name="boxing" />boxing</Painted>.</p>
+      <p>When I’m not at a keyboard, I’m playing <Painted tone="clay"><Mark name="basketball" />basketball</Painted>.</p>
       <p>With <Painted tone="blue">Youth in Policing</Painted>, I helped raise $10,000 for a local support centre and collect 3,000 food items for a food bank.</p>
       <p>I also spent two years being mentored through <Painted tone="ochre">TD Talent Lab × MINA</Painted>, with workshops in fintech, cybersecurity and investment banking.</p>
     </div>

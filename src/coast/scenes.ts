@@ -25,7 +25,7 @@ export interface Stop {
 export const stops = {
   hero: { eye: [0, 1, 0], zoom: 1, look: null, dusk: 0 },
   projects: { eye: [2.2, 1.12, -6.5], zoom: 1.6, look: { at: place(1152, 37, 738), wide: [0.58, 0.8], tall: [0.6, 0.86] }, dusk: 0.15 },
-  outside: { eye: [5.5, 1.5, -10], zoom: 1.5, look: { at: place(1480, 16, 700), wide: [0.76, 0.76], tall: [0.62, 0.8] }, dusk: 0.8 },
+  outside: { eye: [5.5, 1.5, -10], zoom: 1.5, look: { at: place(1480, 16, 700), wide: [0.88, 0.74], tall: [0.62, 0.8] }, dusk: 0.8 },
 } satisfies Record<string, Stop>;
 export type StopName = keyof typeof stops;
 /** Stops far enough from the painter's spot to need water of their own. */

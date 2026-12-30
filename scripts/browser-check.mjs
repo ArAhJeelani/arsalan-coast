@@ -55,13 +55,13 @@ const parts = {
     await ready(page);
     await page.keyboard.press('Tab');
     check('first Tab reaches the skip link', await page.evaluate(() => document.activeElement.className === 'skip-link'));
-    for (const [name, words] of [['Projects', 'SpeedBump'], ['Outside', 'boxing'], ['About', 'computer science student']]) {
+    for (const [name, words] of [['Projects', 'SpeedBump'], ['Outside', 'basketball'], ['About', 'computer science student']]) {
       await page.getByRole('link', { name }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
       check(`nav reaches ${name}`, await page.evaluate((w) => { const s = [...document.querySelectorAll('[data-view]:not([hidden])')]; return s.length === 1 && s[0].textContent.includes(w); }, words) && await page.getByRole('link', { name }).getAttribute('aria-current') === 'page');
     }
     await page.goBack(); await page.waitForTimeout(150);
     check('the back button returns to the last view', await page.locator('[data-view="outside"]').isVisible());
-    const links = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).filter((h) => !h.startsWith('#') || !document.querySelector(`${h}, [data-view="${h.slice(1)}"]`)));
+    const links = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).filter((h) => !h.startsWith('https://github.com/ArAhJeelani') && (!h.startsWith('#') || !document.querySelector(`${h}, [data-view="${h.slice(1)}"]`))));
     check('every link has a target', !links.length, links.join());
     check('no errors on the keyboard path', !errors.length, errors.join('; '));
     await context.close();

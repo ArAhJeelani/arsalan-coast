@@ -146,7 +146,7 @@ void main() {
   float crest = smoothstep(.075, .16, w.z + w.y * .4) * calm;
   c += mix(vec3(.2, .19, .16), vec3(.3, .17, .07), uDusk) * crest * (.4 + lum(c)) * (1. - uNight * .75);
   vec2 lamp = uv + w.yz * vec2(.03, .02);
-  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * mix(.45, 1., painter), 1.);
+  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * mix(.45 * step(CX, px.x), 1., painter), 1.);
   c = bare(c, d, vCell);
   color = vec4(open(c, edges(uBase, uv)), 1.);
 }`;
@@ -171,7 +171,7 @@ void main() {
   vec4 t = texture(uLand, uv);
   // Between a near wall and a far one there is nothing to see: drop triangles stretched across the gap.
   vec2 e = fwidth(vPx) * uScale * uZoom; float a = t.a * smoothstep(.1, .2, max(e.x, e.y)) * smoothstep(.05, .14, min(e.x, e.y));
-  a *= 1. - uAway * smoothstep(30., 45., vD); // once the harbour is behind us, its near walls are too
+  a *= 1. - uAway * step(vPx.x, 884.); // alongside the town, its painted fronts would be seen edge-on
   if (a < .03) discard;
   vec3 c = t.rgb * (1. + ridge(uLand, uv));
   c = light(c, texture(uMap, uv).b, .55);

@@ -1,7 +1,8 @@
 /** Every project on the site is described here. The short paragraphs are in components/Views.tsx. */
 export const name = 'Arsalan Jeelani';
+export const github = 'https://github.com/ArAhJeelani';
 
-export interface Project { id: 'networklens' | 'speedbump' | 'dua'; name: string; text: string; stack: string[] }
+export interface Project { id: 'networklens' | 'speedbump' | 'dua'; name: string; text: string; stack: string[]; repo?: string }
 export const projects: Project[] = [
   {
     id: 'networklens', name: 'NetworkLens',
@@ -11,7 +12,7 @@ export const projects: Project[] = [
   {
     id: 'speedbump', name: 'SpeedBump',
     text: 'A backtesting engine that replays market history a day at a time to show what a trading strategy would have earned after fees.',
-    stack: ['Python', 'FastAPI'],
+    stack: ['Python', 'FastAPI'], repo: `${github}/Speedbump`,
   },
   {
     id: 'dua', name: 'One Dua Away',

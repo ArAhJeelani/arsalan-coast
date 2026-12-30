@@ -28,7 +28,7 @@ export function App() {
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <Landscape stop={views.find((v) => v.id === current)!.stop} />
-      <div className="page">
+      <div className="page" data-at={current}>
         <Nav current={current} views={views} />
         <main id="main" tabIndex={-1}>
           {views.map(({ id, name, View }) => <section key={id} aria-label={name} data-view={id} hidden={id !== current}><View /></section>)}

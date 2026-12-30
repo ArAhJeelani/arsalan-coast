@@ -1,4 +1,4 @@
-var e=1270,t=(e,t,n=742+t)=>[(e-836)/t,1-(n-742)/t,-1270/t],n=[{px:532,d:138,half:156,top:606},{px:708,d:77,half:60,top:768},{px:1152,d:37,half:54,top:676},{px:1510,d:18,half:30,top:690},{px:981,d:14,half:22,top:714}],r={hero:{eye:[0,1,0],zoom:1,look:null,dusk:0},projects:{eye:[2.2,1.12,-6.5],zoom:1.6,look:{at:t(1152,37,738),wide:[.58,.8],tall:[.6,.86]},dusk:.15},outside:{eye:[5.5,1.5,-10],zoom:1.5,look:{at:t(1480,16,700),wide:[.76,.76],tall:[.62,.8]},dusk:.8}},i=[`projects`,`outside`],a=e=>e.toFixed(3),o=`#version 300 es
+var e=1270,t=(e,t,n=742+t)=>[(e-836)/t,1-(n-742)/t,-1270/t],n=[{px:532,d:138,half:156,top:606},{px:708,d:77,half:60,top:768},{px:1152,d:37,half:54,top:676},{px:1510,d:18,half:30,top:690},{px:981,d:14,half:22,top:714}],r={hero:{eye:[0,1,0],zoom:1,look:null,dusk:0},projects:{eye:[2.2,1.12,-6.5],zoom:1.6,look:{at:t(1152,37,738),wide:[.58,.8],tall:[.6,.86]},dusk:.15},outside:{eye:[5.5,1.5,-10],zoom:1.5,look:{at:t(1480,16,700),wide:[.88,.74],tall:[.62,.8]},dusk:.8}},i=[`projects`,`outside`],a=e=>e.toFixed(3),o=`#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 const vec2 SIZE = vec2(${a(1672)}, ${a(941)}); const float F = ${a(e)}, CX = ${a(836)}, HY = ${a(742)};
 uniform vec2 uRes, uCentre; uniform vec3 uEye; uniform mat3 uTurn; uniform float uScale, uZoom, uTime, uSea, uDepth;
@@ -133,7 +133,7 @@ void main() {
   float crest = smoothstep(.075, .16, w.z + w.y * .4) * calm;
   c += mix(vec3(.2, .19, .16), vec3(.3, .17, .07), uDusk) * crest * (.4 + lum(c)) * (1. - uNight * .75);
   vec2 lamp = uv + w.yz * vec2(.03, .02);
-  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * mix(.45, 1., painter), 1.);
+  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * mix(.45 * step(CX, px.x), 1., painter), 1.);
   c = bare(c, d, vCell);
   color = vec4(open(c, edges(uBase, uv)), 1.);
 }`,f=`
@@ -153,7 +153,7 @@ void main() {
   vec4 t = texture(uLand, uv);
   // Between a near wall and a far one there is nothing to see: drop triangles stretched across the gap.
   vec2 e = fwidth(vPx) * uScale * uZoom; float a = t.a * smoothstep(.1, .2, max(e.x, e.y)) * smoothstep(.05, .14, min(e.x, e.y));
-  a *= 1. - uAway * smoothstep(30., 45., vD); // once the harbour is behind us, its near walls are too
+  a *= 1. - uAway * step(vPx.x, 884.); // alongside the town, its painted fronts would be seen edge-on
   if (a < .03) discard;
   vec3 c = t.rgb * (1. + ridge(uLand, uv));
   c = light(c, texture(uMap, uv).b, .55);
