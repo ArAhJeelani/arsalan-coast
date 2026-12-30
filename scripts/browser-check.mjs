@@ -39,9 +39,9 @@ const parts = {
     check('harbour renders in WebGL', await page.evaluate(() => document.documentElement.dataset.scene === 'ready'));
     const a = await pixels(page); await page.waitForTimeout(500); const b = await pixels(page);
     check('the sea moves', !a.equals(b));
-    await page.mouse.move(440, 800, { steps: 6 }); await page.waitForTimeout(900); await page.mouse.move(441, 800);
+    await page.mouse.move(345, 835, { steps: 6 }); await page.waitForTimeout(900); await page.mouse.move(346, 835);
     check('boats invite a click', await page.evaluate(() => document.documentElement.classList.contains('on-boat')));
-    await page.mouse.click(441, 800); await page.waitForTimeout(300);
+    await page.mouse.click(346, 835); await page.waitForTimeout(300);
     const fps = await page.evaluate(() => new Promise((done) => { let n = 0; const t0 = performance.now(); const f = (t) => { n++; if (t - t0 > 2000) done(Math.round(n / (t - t0) * 1000)); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     check('runs smoothly', fps >= 50, `${fps} fps`);
     await page.getByRole('button', { name: 'Switch to night' }).click();

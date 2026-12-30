@@ -23,8 +23,8 @@ export interface Stop {
 
 /** The voyage. Each view of the site has its own mooring, all close enough to the painter's spot for the brushwork to stay sharp. */
 export const stops = {
-  hero: { eye: [0, 1, 0], zoom: 1, look: null, dusk: 0 },
-  projects: { eye: [0.3, 1.04, -0.3], zoom: 1.16, look: { at: place(925, 20, 742), wide: [0.5, 0.78], tall: [0.36, 0.86] }, dusk: 0.12 },
-  outside: { eye: [0.12, 1.06, 0.1], zoom: 1.05, look: { at: place(868, 20, 742), wide: [0.5, 0.77], tall: [0.5, 0.82] }, dusk: 1 },
+  hero: { eye: [0, 1, 0], zoom: 1.06, look: { at: place(890, 20, 742), wide: [0.5, 0.83], tall: [0.92, 0.81] }, dusk: 0 },
+  projects: { eye: [0.3, 1.04, -0.3], zoom: 1.5, look: { at: place(1050, 20, 742), wide: [0.5, 0.88], tall: [0.42, 0.87] }, dusk: 0.12 },
+  outside: { eye: [0.12, 1.06, 0.1], zoom: 1.05, look: { at: place(890, 20, 742), wide: [0.5, 0.82], tall: [0.5, 0.82] }, dusk: 1 },
 } satisfies Record<string, Stop>;
 export type StopName = keyof typeof stops;
