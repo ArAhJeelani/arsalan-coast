@@ -21,12 +21,12 @@ export interface Stop {
   dusk: number;
 }
 
-/** The voyage. Scrolling moves the eye from one stop to the next. */
+/** The voyage. Each view of the site has its own mooring. */
 export const stops = {
   hero: { eye: [0, 1, 0], zoom: 1, look: null, dusk: 0 },
-  networklens: { eye: [0.12, 0.98, -1.5], zoom: 1.4, look: { at: place(575, 144, 790), wide: [0.26, 0.6], tall: [0.5, 0.26] }, dusk: 0 },
-  speedbump: { eye: [2.2, 1.12, -6.5], zoom: 1.75, look: { at: place(1152, 37, 738), wide: [0.76, 0.56], tall: [0.5, 0.26] }, dusk: 0.2 },
-  dua: { eye: [5.5, 1.5, -10], zoom: 1.7, look: { at: place(1480, 16, 640), wide: [0.25, 0.48], tall: [0.5, 0.22] }, dusk: 0.5 },
-  home: { eye: [0.32, 1.2, 0.35], zoom: 1, look: { at: place(800, 30, 700), wide: [0.46, 0.72], tall: [0.5, 0.56] }, dusk: 1 },
+  projects: { eye: [2.2, 1.12, -6.5], zoom: 1.6, look: { at: place(1152, 37, 738), wide: [0.58, 0.8], tall: [0.6, 0.86] }, dusk: 0.15 },
+  outside: { eye: [5.5, 1.5, -10], zoom: 1.5, look: { at: place(1480, 16, 700), wide: [0.76, 0.76], tall: [0.62, 0.8] }, dusk: 0.8 },
 } satisfies Record<string, Stop>;
 export type StopName = keyof typeof stops;
+/** Stops far enough from the painter's spot to need water of their own. */
+export const afloat = ['projects', 'outside'] as const satisfies StopName[];

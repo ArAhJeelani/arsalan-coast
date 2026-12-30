@@ -15,8 +15,8 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, and `npm run browser-ch
 
 ## Edit it
 
-- Words: `src/content.ts`.
-- Camera stops for each section: `src/coast/scenes.ts`.
+- Projects: `src/content.ts`. The About and Outside paragraphs: `src/components/Views.tsx`.
+- Camera position for each view: `src/coast/scenes.ts`.
 
 ## How the painting became 3D
 
@@ -27,6 +27,8 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, and `npm run browser-ch
 3. `layers.py` paints in what each layer was hiding, fits the depth to the sea plane and marks the windows that glow at night.
 
 Each takes a work folder holding `coast.png` (the original is in git history at `dist/assets/coast.png`) and `model.onnx`; `layers.py` also takes the output folder. They need numpy, scipy, Pillow, opencv-python-headless and onnxruntime.
+
+`marks.py`, `strokes.py` and `upscale.py` are the one-off scripts behind the painted logos, the pastel strokes, the open water and the sharper boats. They are kept for reference and expect the original work folders.
 
 The browser projects those layers onto geometry with hand-written WebGL2 in `src/coast/`. Without WebGL, the painting is shown as it is.
 

@@ -11,13 +11,8 @@ await page.addInitScript((t) => { sessionStorage.setItem('opened', '1'); localSt
 await page.goto('http://127.0.0.1:4173/');
 await page.waitForTimeout(1200);
 for (const view of views.split(',')) {
-  const [selector, offset = '0'] = view.split('+');
-  await page.evaluate(([s, o]) => {
-    document.documentElement.style.scrollBehavior = 'auto';
-    const top = document.querySelector(s).getBoundingClientRect().top + scrollY;
-    scrollTo(0, top + (o.endsWith('h') ? parseFloat(o) * innerHeight : Number(o)));
-  }, [selector, offset]);
-  await page.waitForTimeout(2300);
+  await page.evaluate((v) => { location.hash = v; }, view);
+  await page.waitForTimeout(3600);
   await page.screenshot({ path: `${out}/${width}-${theme}-${view.replace(/[^a-z0-9]+/gi, '_')}.png` });
 }
 console.log(size, 'gpu:', await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g?.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'none'; }), 'overflow:', await page.evaluate(() => document.documentElement.scrollWidth - innerWidth));

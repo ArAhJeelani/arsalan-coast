@@ -1,11 +1,10 @@
 import { setTheme, usePrefs } from '../lib/prefs.ts';
 
-export function Nav() {
+export function Nav({ current, views }: { current: string; views: readonly { id: string; name: string }[] }) {
   const { theme } = usePrefs();
   return (
     <header className="nav">
-      <a className="nav-home" href="#home" aria-label="a. Back to top">a<span>.</span></a>
-      <nav aria-label="Main"><a href="#projects">Projects</a><a href="#experience">Experience</a></nav>
+      <nav aria-label="Main">{views.map((v) => <a key={v.id} href={`#${v.id}`} aria-current={v.id === current ? 'page' : undefined}>{v.name}</a>)}</nav>
       <button className="icon-button" onClick={() => setTheme(theme === 'night' ? 'day' : 'night')} aria-label={theme === 'night' ? 'Switch to day' : 'Switch to night'}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           {theme === 'night'

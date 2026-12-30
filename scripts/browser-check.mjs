@@ -18,7 +18,7 @@ async function open({ width = 1440, height = 900, seen = true, theme = 'day', b 
   return { page, errors, context };
 }
 const ready = (page) => page.waitForFunction(() => document.documentElement.dataset.scene, null, { timeout: 15000 });
-const jump = (page, sel) => page.evaluate((s) => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector(s).scrollIntoView({ behavior: 'instant' }); }, sel);
+const jump = (page, view) => page.evaluate((v) => { location.hash = v; }, view);
 const pixels = (page) => page.screenshot({ clip: { x: 500, y: 760, width: 500, height: 120 } });
 
 const parts = {
@@ -27,8 +27,8 @@ const parts = {
       const { page, errors, context } = await open({ width, height: width < 800 ? 780 : 900 });
       await ready(page);
       let wide = 0;
-      for (const s of ['#home', '#networklens', '#speedbump', '#dua', '#experience']) { await jump(page, s); await page.waitForTimeout(130); wide = Math.max(wide, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
-      const cut = await page.evaluate(() => [...document.querySelectorAll('h1 .word, h2, h3, .card, p')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'absolute' && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.className || e.textContent.slice(0, 20)));
+      for (const s of ['#projects', '#outside', '#about']) { await jump(page, s); await page.waitForTimeout(130); wide = Math.max(wide, await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)); }
+      let cut = []; for (const v of ['#projects', '#outside', '#about']) { await jump(page, v); await page.waitForTimeout(60); cut = cut.concat(await page.evaluate(() => [...document.querySelectorAll('h1 .word, .urdu, h2, h3, .painted, p, nav a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).position !== 'absolute' && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.className || e.textContent.slice(0, 20)))); }
       check(`${width}px: no overflow, nothing cut off, no errors`, wide <= 0 && !cut.length && !errors.length, [wide, ...cut, ...errors].join('; '));
       await context.close();
     }
@@ -46,7 +46,7 @@ const parts = {
     check('runs smoothly', fps >= 50, `${fps} fps`);
     await page.getByRole('button', { name: 'Switch to night' }).click();
     check('night is remembered', await page.evaluate(() => localStorage.getItem('coast-theme') === 'night' && document.documentElement.dataset.theme === 'night'));
-    await jump(page, '#dua'); await page.waitForTimeout(400);
+    await jump(page, '#projects'); await page.waitForTimeout(400);
     check('no errors in the harbour', !errors.length, errors.join('; '));
     await context.close();
   },
@@ -55,9 +55,13 @@ const parts = {
     await ready(page);
     await page.keyboard.press('Tab');
     check('first Tab reaches the skip link', await page.evaluate(() => document.activeElement.className === 'skip-link'));
-    await page.getByRole('link', { name: 'Experience' }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(1800);
-    check('nav reaches Experience', await page.evaluate(() => { const r = document.querySelector('#experience .card').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
-    const links = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).filter((h) => !h.startsWith('#') || !document.querySelector(h)));
+    for (const [name, words] of [['Projects', 'SpeedBump'], ['Outside', 'boxing'], ['About', 'computer science student']]) {
+      await page.getByRole('link', { name }).focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+      check(`nav reaches ${name}`, await page.evaluate((w) => { const s = [...document.querySelectorAll('[data-view]:not([hidden])')]; return s.length === 1 && s[0].textContent.includes(w); }, words) && await page.getByRole('link', { name }).getAttribute('aria-current') === 'page');
+    }
+    await page.goBack(); await page.waitForTimeout(150);
+    check('the back button returns to the last view', await page.locator('[data-view="outside"]').isVisible());
+    const links = await page.evaluate(() => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href')).filter((h) => !h.startsWith('#') || !document.querySelector(`${h}, [data-view="${h.slice(1)}"]`)));
     check('every link has a target', !links.length, links.join());
     check('no errors on the keyboard path', !errors.length, errors.join('; '));
     await context.close();

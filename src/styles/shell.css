@@ -5,51 +5,59 @@
 .landscape-still { position: absolute; inset: 0; background: url('/assets/coast/still.webp') 50% 66% / cover; }
 [data-theme='night'] .landscape-still { filter: brightness(.33) saturate(.65) hue-rotate(12deg); }
 
-.nav::before { content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--sky) 88%, transparent) 45%, transparent); }
-.nav { position: fixed; z-index: 20; inset: 0 0 auto; display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); padding: 12px var(--edge); text-shadow: 0 0 18px var(--sky), 0 0 5px var(--sky); }
-.nav-home { margin-right: auto; font-family: var(--serif); font-size: 2.9rem; font-weight: 500; line-height: 44px; text-decoration: none; }
-.nav-home span { color: var(--accent); }
-.nav nav { display: flex; gap: clamp(16px, 2.4vw, 32px); }
-.nav nav a { padding: 10px 0; font-weight: 550; text-decoration: none; }
-.nav nav a:hover { text-decoration: underline; text-underline-offset: .35em; text-decoration-thickness: 1px; }
 
-/* Hero: the original lockup, set in the open sky */
-.hero { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 100svh; padding: clamp(96px, 19svh, 200px) var(--edge) clamp(16px, 3svh, 30px); overflow: clip; text-align: center; }
-.hero-name { display: grid; justify-items: center; text-shadow: 0 0 26px color-mix(in srgb, var(--sky) 70%, transparent); }
-.hero h1 { display: flex; align-items: center; justify-content: center; gap: .27em; font-family: var(--serif); font-size: min(9.4vw, 19svh); font-weight: 450; line-height: 1.1; letter-spacing: -.035em; }
-.hero h1 i { width: 1px; height: .7em; background: currentColor; opacity: .55; }
+/* One quiet column, set straight into the sky. The wash behind it keeps the words clear of the brushwork. */
+.page { position: relative; width: min(100%, 940px); margin: 0 auto; padding: 0 28px 48px; }
+.page::before { content: ""; position: absolute; inset: 0 max(-70px, 480px - 50vw) -30px; z-index: -1; pointer-events: none; background: var(--sky); opacity: .62; filter: blur(46px); }
+.nav { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; }
+.nav nav { display: flex; gap: 26px; }
+.nav nav a { padding: 10px 0; color: var(--muted); font-size: 1.1rem; font-weight: 500; text-decoration: none; }
+.nav nav a:hover { color: var(--text); }
+.nav nav a[aria-current] { color: var(--text); text-decoration: underline; text-underline-offset: .4em; text-decoration-thickness: 1px; }
+
+main { outline: 0; }
+[data-view]:not([hidden]) { animation: settle .7s var(--ease) both; }
+[data-intro='playing'] [data-view] { animation: none; }
+h1, .page h2 { margin: 18px 0 22px; font-family: var(--serif); font-size: clamp(3.4rem, 8vw, 5.6rem); font-weight: 500; line-height: 1.05; letter-spacing: -.035em; }
+.page h2 i { color: var(--accent); font-style: normal; }
+h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .42em; }
 .latin { display: flex; gap: .2em; }
 .word { display: flex; }
 .word:last-child .mask:last-child { color: var(--accent); }
 .mask { display: block; overflow: clip; padding: .12em .05em .24em; margin: -.12em -.05em -.24em; }
-.letter { --pull: 0; display: block; font-variation-settings: 'wght' calc(430 + var(--pull) * 270); }
-.urdu { font-family: 'Nastaliq name', serif; font-size: .7em; font-weight: 400; line-height: 1.8; letter-spacing: 0; transform: translateY(-.08em); }
-.hero .motto { margin-top: 2px; font-family: var(--serif); font-size: clamp(1.3rem, 1.9vw, 1.75rem); font-weight: 500; }
-.waterloo { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; margin: 20px auto 14px; padding: 5px 24px; font-family: var(--serif); font-size: clamp(1.4rem, 2.2vw, 2rem); font-weight: 550; line-height: 1.15; letter-spacing: -.01em; text-shadow: none; }
-.splash { position: absolute; inset: -12px -28px; width: calc(100% + 56px); max-width: none; height: calc(100% + 24px); z-index: -1; pointer-events: none; }
-[data-theme='night'] .splash { filter: grayscale(1) sepia(1) saturate(2) hue-rotate(170deg) brightness(.34); opacity: .85; }
-.shield { flex: none; width: 44px; height: 51px; }
-.hero-foot { margin: 0 calc(var(--edge) * -1) calc(clamp(16px, 3svh, 30px) * -1); padding: 26px var(--edge) clamp(16px, 3svh, 30px); background: linear-gradient(#14262c00, #14262c8c); display: flex; align-items: center; justify-content: center; color: #fff9eb; font-weight: 550; text-shadow: 0 0 4px #14262c, 0 0 14px #14262c, 0 1px 24px #14262c; font-variant-numeric: tabular-nums; }
-.scroll-cue { display: flex; align-items: center; gap: 12px; min-height: 44px; text-decoration: none; }
-.scroll-cue svg { width: 16px; height: 40px; fill: none; stroke: currentColor; stroke-width: 1.5; animation: cue 2.6s var(--ease) infinite; }
-@keyframes cue { 0% { clip-path: inset(0 0 100%); } 45%, 70% { clip-path: inset(0); } 100% { clip-path: inset(100% 0 0); } }
+.letter { --pull: 0; display: block; font-variation-settings: 'wght' calc(500 + var(--pull) * 200); }
+.urdu { font-family: 'Nastaliq name', serif; font-size: .56em; font-weight: 400; line-height: 1.7; letter-spacing: 0; }
+
+.prose { max-width: 45rem; font-size: 1.28rem; font-weight: 450; line-height: 1.75; }
+.prose p + p { margin-top: 14px; }
+.motto { color: var(--muted); font-family: var(--serif); font-size: 1.4rem; font-weight: 600; }
+.painted { display: inline-block; margin: 0 -.32em 0 -.12em; padding: 0 .55em; background: 0 50% / 100% 100% no-repeat; color: #22302a; font-weight: 650; line-height: 1.6; white-space: nowrap; }
+.painted :is(img, svg) { display: inline-block; width: auto; height: 1.25em; margin-right: .4em; vertical-align: -.27em; }
+.ochre { background-image: url('/assets/marks/stroke-ochre.webp'); }
+.blue { background-image: url('/assets/marks/stroke-blue.webp'); }
+.clay { background-image: url('/assets/marks/stroke-clay.webp'); }
+
+.projects { display: grid; gap: 22px; max-width: 43rem; margin: 0; padding: 0; list-style: none; }
+.projects h3 { font-size: 1.22rem; font-weight: 650; line-height: 1.4; }
+.projects p { font-size: 1.1rem; font-weight: 450; line-height: 1.5; }
+.projects .stack { margin-top: 2px; color: var(--muted); font-size: .95rem; }
+
 /* Opening: linen, pencil, then paint on the canvas, while each letter rises through its own mask. */
 [data-intro='playing'] .letter { animation: rise .95s calc(.62s + var(--i) * .055s) var(--ease) both; }
 @keyframes rise { from { transform: translateY(112%); } }
-[data-intro='playing'] .rise { animation: settle .7s 1.3s var(--ease) both; }
+[data-intro='playing'] :is(.rise, .urdu) { animation: settle .7s 1.3s var(--ease) both; }
 [data-intro='playing'] .nav > * { animation: settle .7s 1.45s var(--ease) both; }
 @keyframes settle { from { opacity: 0; transform: translateY(10px); } }
-.skip-intro { display: none; position: absolute; right: var(--gutter); bottom: 32px; min-height: 44px; padding: 0 12px; background: var(--sky); text-decoration: underline; text-underline-offset: .3em; }
+.skip-intro { display: none; position: fixed; right: 24px; bottom: 28px; min-height: 44px; padding: 0 12px; background: var(--sky); text-decoration: underline; text-underline-offset: .3em; }
 [data-intro='playing'] .skip-intro { display: block; }
-[data-intro='playing'] .scroll-cue { visibility: hidden; }
 
-@media (max-width: 860px) {
-  .hero { padding-top: clamp(84px, 13svh, 130px); }
-  .hero h1 { flex-direction: column; gap: 0; font-size: min(21vw, 15svh); line-height: .84; }
-  .hero h1 i { display: none; }
-  .latin { flex-direction: column; align-items: center; gap: 0; }
-  .urdu { font-size: .5em; line-height: 1.9; margin-top: .1em; }
-  .waterloo { max-width: 21rem; font-size: 1.4rem; padding-inline: 10px; }
-  .splash { inset: -10px 0; width: 100%; }
-  }
-@media (max-height: 560px) { .hero { min-height: 560px; } }
+@media (max-width: 700px) {
+  .page { padding: 0 20px 40px; }
+  .page::before { inset: 0 0 -20px; }
+  .nav { padding: 12px 0; }
+  h1, .page h2 { margin: 8px 0 14px; font-size: min(3.5rem, 14vw); }
+  .prose { font-size: 1.12rem; line-height: 1.7; }
+  .prose p + p { margin-top: 10px; }
+  .projects { gap: 18px; }
+  .projects p { font-size: 1.02rem; }
+}

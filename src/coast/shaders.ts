@@ -111,28 +111,42 @@ void main() {
 
 export const seaFragment = /* glsl */ `${common}${paint}
 in vec2 vAt; in vec2 vCell;
+uniform sampler2D uWater; uniform vec4 uSpot[2]; uniform vec2 uOpen[2]; // where each stop stands and its zoom; its heading and its share of this view
+const vec2 WATER = vec2(712., 198.);
+// Away from the painter's spot the original strokes would be stretched, so every stop has open water painted for its own point of view.
+vec3 open_water(int i, vec3 w) {
+  vec4 s = uSpot[i]; float a = uOpen[i].x; vec2 v = vAt - s.xz;
+  float k = F * s.w / max(dot(v, vec2(sin(a), -cos(a))), .2);
+  vec2 p = vec2(dot(v, vec2(cos(a), sin(a))), s.y) * k, dx = dFdx(p) / WATER, dy = dFdy(p) / WATER;
+  p += w.yz * vec2(30., 18.) * min(1., p.y / 70.);
+  // Strokes double in size each time the water comes twice as near.
+  float level = max(0., log2(max(p.y, 1.) / 92.)), low = floor(level);
+  vec3 c[2];
+  for (int j = 0; j < 2; j++) {
+    float size = exp2(low + float(j)); vec2 q = p / size + vec2(float(i) * 171. + (low + float(j)) * 263., 0.);
+    vec2 t = vec2(q.x, fold(q.y, 2., WATER.y - 2.)) / WATER;
+    c[j] = textureGrad(uWater, t, dx / size, dy / size).rgb;
+  }
+  return mix(c[0], c[1], smoothstep(.45, .95, level - low));
+}
 void main() {
   float away = length(vAt - uEye.xz), calm = smoothstep(120., 12., away);
   vec3 w = sea(vAt);
-  float d = F / max(-vAt.y, 3.5);
+  float d = F / max(-vAt.y, 3.5), painter = 1.;
+  for (int i = 0; i < 2; i++) painter -= uOpen[i].y;
+  painter = clamp(painter, 0., 1.);
   // Where this patch of water is in the painting, seen from the painter's eye.
   vec2 px = vec2(CX + vAt.x * d, HY + d) + w.yz * vec2(26., 14.) * calm * min(1., d / 60.);
   vec2 uv = vec2(fold(px.x, 1., SIZE.x - 1.), fold(px.y, HY + 5., SIZE.y - 1.)) / SIZE;
-  vec3 c = texture(uBase, uv).rgb;
-  // Sailing in closer than the painter stood, finer strokes from the foreground fill in.
-  float closer = smoothstep(1.3, 3., F * uZoom / max(away, .3) / d);
-  if (closer > 0.) {
-    float row = vAt.y * 20. + w.z * 12.; float band = floor(row / 212.);
-    vec2 t = vec2(fold(vAt.x * 150. + w.y * 24. + band * 517., 700., SIZE.x - 2.), fold(row, SIZE.y - 108., SIZE.y - 2.)) / SIZE;
-    vec3 near = textureGrad(uBase, t, dFdx(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE, dFdy(vec2(vAt.x * 150., vAt.y * 20.)) / SIZE).rgb;
-    c = mix(c, mix(texture(uBase, uv, 3.).rgb, vec3(.42, .5, .55), .35) * near / vec3(.40, .47, .50), closer * .85);
-  }
-  c *= 1. + ridge(uBase, uv);
+  vec3 c = vec3(0.);
+  if (painter > .002) c = texture(uBase, uv).rgb * (1. + ridge(uBase, uv)) * painter;
+  for (int i = 0; i < 2; i++) if (uOpen[i].y > .002) c += open_water(i, w) * uOpen[i].y;
+  c /= max(painter + uOpen[0].y + uOpen[1].y, .01);
   c *= 1. + clamp(dot(w.yz, vec2(.35, 1.)) * 1.9, -.28, .4) * calm;
   float crest = smoothstep(.075, .16, w.z + w.y * .4) * calm;
   c += mix(vec3(.2, .19, .16), vec3(.3, .17, .07), uDusk) * crest * (.4 + lum(c)) * (1. - uNight * .75);
   vec2 lamp = uv + w.yz * vec2(.03, .02);
-  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * (1. - closer * .5), 1.);
+  c = light(c, texture(uMap, lamp).b * step(px.x, SIZE.x) * step(0., px.x) * mix(.45, 1., painter), 1.);
   c = bare(c, d, vCell);
   color = vec4(open(c, edges(uBase, uv)), 1.);
 }`;
@@ -151,12 +165,13 @@ void main() {
   gl_Position = clip(raise(vPx, vD));
 }`;
 export const landFragment = /* glsl */ `${common}${paint}
-in vec2 vPx; in float vD;
+in vec2 vPx; in float vD; uniform float uAway;
 void main() {
   vec2 uv = vec2(fold(vPx.x, 1., SIZE.x - 1.), vPx.y) / SIZE;
   vec4 t = texture(uLand, uv);
   // Between a near wall and a far one there is nothing to see: drop triangles stretched across the gap.
   vec2 e = fwidth(vPx) * uScale * uZoom; float a = t.a * smoothstep(.1, .2, max(e.x, e.y)) * smoothstep(.05, .14, min(e.x, e.y));
+  a *= 1. - uAway * smoothstep(30., 45., vD); // once the harbour is behind us, its near walls are too
   if (a < .03) discard;
   vec3 c = t.rgb * (1. + ridge(uLand, uv));
   c = light(c, texture(uMap, uv).b, .55);
@@ -166,7 +181,7 @@ void main() {
 
 // One instance per boat. Each is a rigid cut-out with a slightly rounded hull.
 export const boatVertex = /* glsl */ `${common}${lift}
-layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; uniform float uRock[5]; out vec2 vPx; out float vD; flat out float vOwn;
+layout(location = 0) in vec2 aGrid; uniform sampler2D uMap; uniform float uRock[5], uMirror; out vec2 vPx; out float vD; flat out float vOwn;
 const vec4 fleet[5] = vec4[5](${boats.map((b) => `vec4(${f(b.px)}, ${f(b.d)}, ${f(b.half)}, ${f(b.top)})`).join(', ')});
 void main() {
   int own = gl_InstanceID; vec4 b = fleet[own]; vOwn = b.y;
@@ -178,12 +193,22 @@ void main() {
   float roll = (s.y * .55 + sin(uTime * .8 + float(own) * 2.) * .012 * uSea + uRock[own]) * loose;
   vec3 q = p - foot; q.xy = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * q.xy;
   p = foot + q; p.y += s.x * .8 * loose;
+  if (uMirror > 0.) p.y = min(s.x * 1.6 - p.y, .03);
   gl_Position = clip(p);
 }`;
 export const boatFragment = landFragment
   .replaceAll('uLand', 'uBoats').replace('uBase, uBoats, uBoats', 'uBase, uBoats')
-  .replace('in float vD;', 'in float vD; flat in float vOwn;')
-  .replace('if (a < .03)', 'float mine = texture(uMap, uv).g; mine = mine * mine * 260.;\n  if (a < .03 || abs(mine - vOwn) > vOwn * .3)');
+  .replace('in float vD; uniform float uAway;', 'in float vD; flat in float vOwn; uniform float uMirror;')
+  // The same boat upside down in the water, broken up by the waves.
+  .replace('vec2 uv = vec2(fold(vPx.x, 1., SIZE.x - 1.), vPx.y) / SIZE;', `float up = max(0., HY + vOwn - vPx.y) / vOwn, still = 1. - step(.001, uMirror);
+  vec2 uv = (vPx + (1. - still) * vec2((sin(up * 34. + uTime * 1.9) + sin(up * 19. - uTime * 1.3)) * vOwn * .022 * min(1., up * 3.), 0.)) / SIZE;`)
+  .replace('color = vec4(open(c, edges(uBoats, uv)), a);', `if (uMirror > 0.) {
+    float gaps = smoothstep(.2, .6, vnoise(vec2(vPx.x / vOwn * 2., up * 17. + uTime * .5)));
+    a *= uMirror * mix(.62, .2, smoothstep(0., 2.4, up)) * mix(1., gaps, smoothstep(.05, .5, up));
+    c = mix(c, c * vec3(.62, .74, .82), .8);
+  }
+  color = vec4(open(c, edges(uBoats, uv)), a);`)
+  .replace(/ {2}a \*= 1\. - uAway.*\n/, '').replace('if (a < .03)', 'float mine = texture(uMap, uv).g; mine = mine * mine * 260.;\n  if (a < .03 || abs(mine - vOwn) > vOwn * .3)');
 
 export const birdVertex = /* glsl */ `${common}
 layout(location = 0) in vec3 aPos;
